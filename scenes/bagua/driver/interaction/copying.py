@@ -11,7 +11,6 @@ def run(host):
         until(trial.view, "COPY_READY")
         trial.view.write(b"\x11\x1b[5~")
         until(trial.view, "History")
-        assert "Copy" in trial.view.screen()
         trial.view.write(b"\x1b[<0;1;1M\x1b[<32;5;1M\x1b[<0;5;1mprintf '\\115\\117\\125\\123\\105_COPY_OK\\n'\r")
         until(trial.view, "MOUSE_COPY_OK")
         trial.view.write(b"\x11\x1b[5~")

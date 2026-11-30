@@ -168,12 +168,19 @@ def identity(host):
     shutil.copyfile(host.binary, duplicate)
     duplicate.chmod(0o700)
     guest = SimpleNamespace(binary=str(duplicate), path=host.path, env=host.env)
+    refused = Terminal.launch(guest, ["--no-config", "--strict-image", "enter"])
+    try:
+        finished(refused, 2)
+        assert b"different executable file" in refused.output
+        assert host.path.exists()
+    finally:
+        refused.close()
     view = Terminal.launch(guest, ["--no-config", "enter"])
     try:
-        finished(view, 2)
-        assert b"different executable file" in view.output
+        until(view, "[host-drift]")
+        view.detach()
         assert host.path.exists()
-        emit("same bytes in different executable inode refuse existing host identity", True)
+        emit("strict-image refuses a different executable inode with exit 2 and restored TTY; default enter surfaces host-drift, detaches 0 and restores TTY", True)
     finally:
         view.close()
 

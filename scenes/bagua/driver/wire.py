@@ -14,7 +14,8 @@ class Wire:
         self.events = []
         self.hello = self.read()["Hello"]
         self.version = self.hello["version"]
-        assert self.version == 9, self.hello
+        assert self.version == 11, self.hello
+        assert self.hello["client"] and self.hello["canvas"]
 
     def close(self):
         self.socket.close()
@@ -56,7 +57,7 @@ class Wire:
             if reply.get("request") == request and "Err" in reply.get("result", {}):
                 failure = reply["result"]["Err"]
                 code = failure["Workspace"] if isinstance(failure, dict) else failure
-                assert code.lower() == error, messages
+                assert self.matches(code.lower() if isinstance(code, str) else code, error), messages
                 return messages
             finished = message.get("Finished", {})
             if finished.get("request") == request:
@@ -64,12 +65,19 @@ class Wire:
                 return messages
         raise AssertionError("request did not finish")
 
+    def matches(self, code, error):
+        if error is None:
+            return False
+        if isinstance(error, (set, tuple, list)):
+            return code in error
+        return code == error
+
     def check(self, messages, error):
         result = messages[-1]["Finished"]["result"]
         if error is None:
             assert result == {"Ok": None}, messages
         else:
-            assert result.get("Err", {}).get("code") == error, messages
+            assert self.matches(result.get("Err", {}).get("code"), error), messages
 
     def workspace(self, operation, error=None):
         return self.ask({"Workspace": operation}, error)

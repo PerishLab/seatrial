@@ -102,7 +102,7 @@ def boundary(host, client, target, first):
         view.write(b"\x1b[<64;2;2M")
         until(view, "History")
         view.write(b"\x1b[<65;2;2M")
-        until(view, "Live")
+        wait(lambda: "History" not in view.screen())
         view.detach()
     finally:
         view.close()

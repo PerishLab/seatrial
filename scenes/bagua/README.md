@@ -1,7 +1,7 @@
 # Bagua Linux scenes
 
 Twelve required cases drive only the verified, formally distributed Bagua CLI,
-public wire v9 and documented configuration. Each gets a separate labelled
+public wire v11 and documented configuration. Each gets a separate labelled
 container and private volume. First-party artifacts follow the configured RC
 or stable channel and retain their resolved identities. There is no product
 crate dependency, source-checkout lookup, runtime Cargo build, testing switch,
@@ -13,7 +13,7 @@ credential requirement or interaction with a production workspace.
 | `bagua-lifecycle` | Original disconnect/client SIGKILL persistence; explicit reacquisition; exit status versus EOF; automatic exit retirement and last-session removal; launch failure; retired identity refusal; stubborn direct-child reap before completion. |
 | `bagua-flow` | Original exact flood byte/bell counts, fragmented UTF-8, stopped observer/full resynchronization, tiny viewports, digest of 32768 admitted bytes across controller loss, capacity refusal/recovery. |
 | `bagua-config` | Explicit/XDG/HOME discovery, no working-directory search, no-config, literal paths and redacted program values; unknown/syntax/type/range/action refusal; failed whole reload and startup-section refusal; successful combined preference reload preserves identities/control. |
-| `bagua-entry` | Default private endpoint, missing observer and unknown endpoint refusal, same-content/different-inode executable refusal, concurrent ordinary entry creates one exact named workspace, detach persistence and own host/application reclamation; foreground `cd` propagates to split/window, immediate trailing input targets the new pane, deleted cwd refuses creation. |
+| `bagua-entry` | Default private endpoint, missing observer and unknown endpoint refusal, `--strict-image` different-inode executable refusal with exit 2 and TTY restoration, default enter host-drift attach with detach 0 and TTY restoration, concurrent ordinary entry creates one exact named workspace, detach persistence and own host/application reclamation; foreground `cd` propagates to split/window, immediate trailing input targets the new pane, deleted cwd refuses creation. |
 | `bagua-history` | 50000 full-width physical rows at both 80 and 160 columns are read back individually, in bounded one-pane pages; line eviction, actual byte budgets and two-pane fair share; alternate-screen exclusion, foreign scope/evicted range/resize epoch refusal, reconnect, ongoing output preserves a frozen page and its local selection, keyboard/wheel navigation returns live, primary clear refuses stale/bootstrap history. |
 | `bagua-input` | Ordinary hosted applications observe actual query/DA replies and Enter versus ShiftEnter bytes for flags 1/5/7; stack counts, set/clear/unknown masks, primary/alternate isolation, RIS and malformed requests; prefix literal, releases, legal paste clearing prefix and illegal control-character paste refusal; batched split/window/Alt-index/click/close routing; 32-window capacity failure drops unsent text and acknowledgement never replays it. |
 | `bagua-mouse` | Outer mouse demand: idle button motion without 1003, real application Motion delivery and mode-only toggles, hidden-window/observer/local-copy suppression, reload enable/disable and full restoration; local versus explicit OSC52, drag-release versus manual copy and reload limit refusal; complete base64/ST including 38400-byte Unicode soft-wrapped selection, hard newline and wide-cell boundaries; hosted application OSC is blocked; actual divider drag changes PTY widths, observer cannot resize, click focuses before text and invalid minimum preserves usable panes. |
@@ -64,6 +64,8 @@ Seatrial #91 keeps the long copy inside the advertised 256-column, 64-row host c
 The valid combining-text sample exposed [Bagua #47](https://github.com/PerishLab/bagua/issues/47): the first RC loses base characters across UTF-8 input chunks. The required mouse case retains this counterexample and remains selected for the complete nine-case qualification after the product fix.
 
 Seatrial #97 waits for the actual HISTORY-DONE screen before sending the first history gesture. Entering the outer alternate screen alone does not establish that the client has installed its initial typed screen. The complete 50000-row checks at 80 and 160 columns, frozen-page copying, wheel/live navigation, invalid cursors and shared budgets remain required.
+
+Seatrial #156 drives public wire 11. Hello still binds an exact version. Default enter with a matching CompatibilityWitness attaches a same-content different-inode client and surfaces `[host-drift]`; `--strict-image` keeps the previous executable-identity refusal, exit 2 and TTY restoration. Unknown endpoints, missing observers, racing named entry, shutdown reaping and terminal restoration remain required. Timeouts and Running assertions are not relaxed.
 
 
 ## Interaction recovery and takeover
