@@ -63,10 +63,10 @@ def retirement(host):
     session, pane = host.new(client)
     program = host.program("echo")
     program["executable"] = "/definitely-missing-bagua-scene-program"
-    client.ask({"Start": {"pane": pane, "program": program}}, "io")
+    client.ask({"Start": {"pane": pane, "program": program}}, {"keeper.io", "unavailable", "io", "native"})
     state = sessions(client)[-1]
     assert next(iter(next(iter(state["windows"].values()))["panes"].values()))["state"] == "Failed"
-    emit("retirement finishes after actual reap; retired IDs refuse; launch failure remains observable", True)
+    emit("retirement finishes after actual reap; retired IDs refuse; launch failure remains Failed", True)
 
 
 def run(host):

@@ -83,6 +83,8 @@ class View:
                 self.wrap = action == "h"
             case "h" | "l" if source in ["?1000", "?1002", "?1003", "?1006"]:
                 self.modes[int(source[1:])] = action == "h"
+            case "h" | "l" if source in ["?25", "?2026", "?2004"]:
+                return
             case "h" if source == "?1049":
                 self.resize(self.columns, self.rows)
 
