@@ -2,13 +2,13 @@ use std::path::{Path, PathBuf};
 
 use super::manifest::Scene;
 
+#[cfg(test)]
+mod admission;
 mod mapped;
 mod setup;
 
 pub use setup::Setup;
 
-#[cfg(test)]
-mod strict;
 #[cfg(test)]
 mod tests;
 
