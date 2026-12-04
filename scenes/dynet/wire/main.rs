@@ -31,7 +31,7 @@ fn run(args: &[String]) -> io::Result<()> {
         ),
         "query" => Endpoint(value(1)).probe(value(2), value(3)),
         "pressure" => Endpoint(value(1)).pressure(),
-        "blackhole" => Endpoint(value(1)).blackhole(),
+        "silent" => Endpoint(value(1)).silent(),
         "http" => Endpoint(value(1)).http(),
         "fetch" => Endpoint(value(1)).fetch(),
         "hold" => Endpoint(value(1)).hold(),

@@ -8,7 +8,7 @@ from types import SimpleNamespace
 from host import emit, sessions
 from terminal import Terminal
 from wire import wait
-from .common import active, command, legacy as config, panes, profile, settle, state, until
+from .session import active, command, legacy as config, panes, profile, settle, state, until
 
 
 def describe(client, pane):

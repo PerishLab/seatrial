@@ -3,7 +3,7 @@ import json
 from host import emit
 from terminal import Terminal
 from wire import wait
-from .common import command, legacy as config, launch, panes, profile, state, until
+from .session import command, legacy as config, launch, panes, profile, state, until
 
 
 def report(host, args, env=None):

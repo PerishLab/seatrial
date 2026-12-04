@@ -22,7 +22,7 @@ class Fixture:
         point = self.invoke(["openssl", "pkey", "-in", str(self.key), "-pubout", "-outform", "DER"])[-65:]
         assert point[0] == 4 and len(point) == 65
         self.jwk = {"kty": "EC", "crv": "P-256", "use": "sig", "alg": "ES256", "kid": "fixture", "x": encode(point[1:33]), "y": encode(point[33:])}
-        self.server = ThreadingHTTPServer(("0.0.0.0", 8080), Handler)
+        self.server = ThreadingHTTPServer(("0.0.0.0", 8080), Endpoint)
         self.server.fixture = self
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
@@ -58,7 +58,7 @@ class Fixture:
         self.thread.join()
 
 
-class Handler(BaseHTTPRequestHandler):
+class Endpoint(BaseHTTPRequestHandler):
     @override
     def log_message(self, *args):
         pass

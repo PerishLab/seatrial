@@ -22,7 +22,7 @@ pub struct Spec {
     pub user: Option<String>,
     pub env: Vec<String>,
     pub mounts: Vec<String>,
-    pub args: Vec<String>,
+    pub arguments: Vec<String>,
 }
 
 impl Lane {
@@ -38,7 +38,7 @@ impl Lane {
         args.extend(lane.labels());
         args.push(lane.ns.clone());
         let result = Request {
-            args: &args,
+            arguments: &args,
             stop: lane.stop.clone(),
         }
         .must()
@@ -71,7 +71,7 @@ impl Lane {
         args.extend(self.labels());
         args.push(volume.clone());
         Request {
-            args: &args,
+            arguments: &args,
             stop: self.stop.clone(),
         }
         .must()
@@ -99,7 +99,7 @@ impl Lane {
             args.extend(["--volume".into(), mount.clone()]);
         }
         args.push(spec.image.clone());
-        args.extend(spec.args.iter().cloned());
+        args.extend(spec.arguments.iter().cloned());
         args
     }
 
@@ -107,7 +107,7 @@ impl Lane {
         let mut args = words(&["run", "--detach"]);
         args.extend(self.container(spec));
         Request {
-            args: &args,
+            arguments: &args,
             stop: self.stop.clone(),
         }
         .must()
@@ -119,7 +119,7 @@ impl Lane {
         let mut args = words(&["run", "--rm"]);
         args.extend(self.container(spec));
         Request {
-            args: &args,
+            arguments: &args,
             stop: self.stop.clone(),
         }
         .run()

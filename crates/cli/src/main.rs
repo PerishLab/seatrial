@@ -80,7 +80,7 @@ async fn main() -> ExitCode {
         return ExitCode::from(130);
     }
     match result {
-        Ok(true) if record.ok => ExitCode::SUCCESS,
+        Ok(true) if record.passed => ExitCode::SUCCESS,
         Ok(true) => ExitCode::from(2),
         Ok(false) => ExitCode::FAILURE,
         Err(error) => {
@@ -151,10 +151,10 @@ mod tests {
         assert!(error.contains("absent.toml"));
         assert_eq!(record.stages.len(), 1);
         assert_eq!(record.stages[0].name, "configuration");
-        assert!(!record.stages[0].ok);
+        assert!(!record.stages[0].passed);
         assert!(record.lane.is_none());
         record.settle(&Err(error), false);
-        assert!(!record.ok);
+        assert!(!record.passed);
     }
 
     #[tokio::test]
@@ -177,7 +177,7 @@ mod tests {
         let stages: Vec<_> = record
             .stages
             .iter()
-            .map(|stage| (stage.name, stage.ok))
+            .map(|stage| (stage.name, stage.passed))
             .collect();
         assert_eq!(
             stages,

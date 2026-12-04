@@ -19,7 +19,7 @@
         }
       ],
       "evidence": [
-        "context.py",
+        "registration.py",
         "case.run.sh",
         "provider.py"
       ]
@@ -42,7 +42,7 @@
       ],
       "evidence": [
         "release.py",
-        "context.py",
+        "registration.py",
         "proxy.py",
         "provider.py"
       ]

@@ -1,10 +1,10 @@
 from pathlib import Path
 
-from daily.common import until
+from daily.session import until
 from daily.entry import describe, finished
 from host import emit
 from wire import wait
-from .common import Trial
+from .trial import Trial
 
 
 def success(host):

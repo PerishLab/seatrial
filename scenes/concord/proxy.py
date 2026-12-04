@@ -17,7 +17,7 @@ def relay(left, right):
             target.sendall(data)
 
 
-class Handler(socketserver.StreamRequestHandler):
+class Tunnel(socketserver.StreamRequestHandler):
     def handle(self):
         request = self.rfile.readline(4096).decode().split()
         assert request == ["CONNECT", "releases.concord.perish.uk:443", "HTTP/1.1"], "foreign proxy target"
@@ -42,7 +42,7 @@ class Handler(socketserver.StreamRequestHandler):
 
 class Proxy:
     def __init__(self, failures):
-        self.server = socketserver.ThreadingTCPServer(("127.0.0.1", 0), Handler)
+        self.server = socketserver.ThreadingTCPServer(("127.0.0.1", 0), Tunnel)
         self.server.failures = failures
         self.server.count = 0
         self.server.lock = threading.Lock()

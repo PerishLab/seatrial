@@ -5,7 +5,7 @@ from host import emit
 from terminal import Terminal
 from wire import geometry, text, wait
 from workspace import join
-from ..common import active, legacy as config, launch, panes, profile, settle, state, until
+from ..session import active, legacy as config, launch, panes, profile, settle, state, until
 
 
 def copied(view):

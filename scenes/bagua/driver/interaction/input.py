@@ -1,7 +1,7 @@
-from daily.common import until
+from daily.session import until
 from host import emit
 from wire import text, wait
-from .common import Trial
+from .trial import Trial
 
 
 def navigation(host):
