@@ -20,7 +20,7 @@ pub async fn start(lane: &Lane, image: &str) -> Result<(), String> {
         name: lane.host(NAME),
         image: image.into(),
         entry: Some("sleep".into()),
-        args: words(&["infinity"]),
+        arguments: words(&["infinity"]),
         ..Spec::default()
     })
     .await
@@ -31,7 +31,7 @@ pub async fn fetch(lane: &Lane, url: &str) -> Result<Vec<u8>, String> {
     let args = words(&["exec", &host, "curl", "-fsSL", "--max-time", "300", url]);
     download(
         Request {
-            args: &args,
+            arguments: &args,
             stop: lane.stop.clone(),
         },
         url,
@@ -55,7 +55,7 @@ impl Download<'_> {
         }
         let host = lane.host(NAME);
         let version = Request {
-            args: &words(&["exec", &host, "curl", "--version"]),
+            arguments: &words(&["exec", &host, "curl", "--version"]),
             stop: lane.stop.clone(),
         }
         .run()
@@ -68,7 +68,7 @@ impl Download<'_> {
             .next()
             .and_then(|part| part.parse::<u64>().ok())
             .zip(parts.next().and_then(|part| part.parse::<u64>().ok()));
-        if name != Some("curl") || !version.ok || current.is_none_or(|value| value < (8, 4)) {
+        if name != Some("curl") || !version.success || current.is_none_or(|value| value < (8, 4)) {
             return Err("bounded artifact download requires curl 8.4 or newer".into());
         }
         let args = words(&[
@@ -84,7 +84,7 @@ impl Download<'_> {
         ]);
         download(
             Request {
-                args: &args,
+                arguments: &args,
                 stop: lane.stop.clone(),
             },
             url,
@@ -97,7 +97,7 @@ async fn download(request: Request<'_>, url: &str) -> Result<Vec<u8>, String> {
     request
         .run()
         .await
-        .and_then(|output| match output.ok {
+        .and_then(|output| match output.success {
             true => Ok(output.out),
             false => Err(output.err),
         })
@@ -122,12 +122,12 @@ pub async fn send(lane: &Lane, ask: Ask<'_>) -> Result<Reply, String> {
     }
     args.push(ask.url);
     let output = Request {
-        args: &args,
+        arguments: &args,
         stop: lane.stop.clone(),
     }
     .run()
     .await?;
-    if !output.ok {
+    if !output.success {
         return Ok(Reply {
             status: 0,
             body: output.err,

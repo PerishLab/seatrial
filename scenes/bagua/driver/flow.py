@@ -6,7 +6,7 @@ from host import emit, sessions
 from terminal import Terminal
 from wire import created, geometry, text, wait
 from workspace import join
-from daily.common import legacy
+from daily.session import legacy
 
 
 def output(host):

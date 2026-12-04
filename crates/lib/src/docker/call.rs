@@ -2,7 +2,7 @@ use crate::binary::{self, Spec, Stop};
 use std::time::Duration;
 
 pub struct Output {
-    pub ok: bool,
+    pub success: bool,
     pub out: Vec<u8>,
     pub err: String,
 }
@@ -14,14 +14,14 @@ impl Output {
 }
 
 pub struct Request<'a> {
-    pub args: &'a [String],
+    pub arguments: &'a [String],
     pub stop: Stop,
 }
 
 impl Request<'_> {
     pub async fn run(&self) -> Result<Output, String> {
         let mut command = vec!["docker".into()];
-        command.extend_from_slice(self.args);
+        command.extend_from_slice(self.arguments);
         let spec = Spec {
             command,
             directory: ".".into(),
@@ -31,7 +31,7 @@ impl Request<'_> {
         };
         let output = binary::run(&spec, self.stop.clone()).await?;
         Ok(Output {
-            ok: output.status.success(),
+            success: output.status.success(),
             out: output.stdout,
             err: String::from_utf8_lossy(&output.stderr).trim().to_string(),
         })
@@ -39,24 +39,24 @@ impl Request<'_> {
 
     pub async fn must(&self) -> Result<Output, String> {
         let output = self.run().await?;
-        match output.ok {
+        match output.success {
             true => Ok(output),
             false => Err(format!("docker: {}", output.err)),
         }
     }
 }
 
-pub async fn call(args: &[String]) -> Result<Output, String> {
+pub async fn call(arguments: &[String]) -> Result<Output, String> {
     let (_, stop) = tokio::sync::watch::channel(false);
-    Request { args, stop }.run().await
+    Request { arguments, stop }.run().await
 }
 
-pub async fn must(args: &[String]) -> Result<Output, String> {
-    let output = call(args).await?;
-    if output.ok {
+pub async fn must(arguments: &[String]) -> Result<Output, String> {
+    let output = call(arguments).await?;
+    if output.success {
         return Ok(output);
     }
-    let verb = args.first().map_or("", String::as_str);
+    let verb = arguments.first().map_or("", String::as_str);
     Err(format!("docker {verb}: {}", output.err))
 }
 

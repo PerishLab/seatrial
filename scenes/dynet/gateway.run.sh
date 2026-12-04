@@ -83,7 +83,7 @@ done
 docker exec -d "$gw_direct" /fixture/wire http 0.0.0.0:8080
 docker exec -d "$gw_router" /fixture/wire dns 127.0.0.2:53 203.0.113.7
 docker exec -d "$gw_router" /fixture/wire dns "$gw_router_ip:53" 203.0.113.7
-docker exec -d "$gw_router" sh -eu -c 'exec /fixture/wire blackhole 127.0.0.3:2443 > /device/silent.log 2>&1'
+docker exec -d "$gw_router" sh -eu -c 'exec /fixture/wire silent 127.0.0.3:2443 > /device/silent.log 2>&1'
 diagnose() {
   gw_result=$?
   trap - EXIT

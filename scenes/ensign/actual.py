@@ -1,5 +1,5 @@
 from client import Client
-from fixture import Handler
+from fixture import Endpoint
 import http.client
 from http.server import ThreadingHTTPServer
 import json
@@ -15,7 +15,7 @@ class Relay:
         self.host = host
         self.count = 0
         self.identity = None
-        self.server = ThreadingHTTPServer(("0.0.0.0", 8080), Handler)
+        self.server = ThreadingHTTPServer(("0.0.0.0", 8080), Endpoint)
         self.server.relay = self.request
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()

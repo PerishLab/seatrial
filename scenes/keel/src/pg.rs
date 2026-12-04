@@ -29,7 +29,7 @@ pub async fn start(lane: &Lane, image: &str, secret: &str) -> Result<(), String>
     ]);
     let start = Instant::now();
     while start.elapsed() < WAIT {
-        if call(&probe).await?.ok {
+        if call(&probe).await?.success {
             return Ok(());
         }
         tokio::time::sleep(Duration::from_millis(500)).await;

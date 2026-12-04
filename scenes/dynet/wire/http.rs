@@ -7,7 +7,7 @@ const KEEP: &[u8] =
     b"HTTP/1.1 204 No Content\r\nContent-Length: 0\r\nConnection: keep-alive\r\n\r\n";
 
 impl Endpoint<'_> {
-    pub(super) fn blackhole(&self) -> io::Result<()> {
+    pub(super) fn silent(&self) -> io::Result<()> {
         for stream in TcpListener::bind(self.0)?.incoming() {
             let stream = stream?;
             println!("accepted silent-node connection");

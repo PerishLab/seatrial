@@ -4,7 +4,7 @@ use super::*;
 fn completion() {
     let mut record = Record::open(None).unwrap();
     record.settle(&Ok(true), false);
-    assert!(!record.ok);
+    assert!(!record.passed);
     record.selected.push("writer".into());
     record.groups.push(Group {
         digest: "a".repeat(64),
@@ -17,20 +17,20 @@ fn completion() {
         error: None,
     });
     record.settle(&Ok(true), false);
-    assert!(!record.ok);
+    assert!(!record.passed);
     record.cleanup = Some(true);
     record.settle(&Ok(true), false);
-    assert!(record.ok);
+    assert!(record.passed);
     record.settle(&Ok(true), true);
-    assert!(!record.ok);
+    assert!(!record.passed);
     assert_eq!(record.state, "cancelled");
     record.cleanup = Some(false);
     record.settle(&Err("cleanup refused".into()), false);
-    assert!(!record.ok);
+    assert!(!record.passed);
     record.cleanup = Some(true);
     record.cases[0].name = "other".into();
     record.settle(&Ok(true), false);
-    assert!(!record.ok);
+    assert!(!record.passed);
 }
 
 #[test]
@@ -51,14 +51,14 @@ fn duplicates() {
         });
     }
     record.settle(&Ok(true), false);
-    assert!(!record.ok);
+    assert!(!record.passed);
     record.selected[1] = "reader".into();
     record.settle(&Ok(true), false);
-    assert!(!record.ok);
+    assert!(!record.passed);
     record.cases[1].name = "reader".into();
     record.cases[1].passed = false;
     record.settle(&Ok(false), false);
-    assert!(!record.ok);
+    assert!(!record.passed);
     assert_eq!(record.state, "failed");
 }
 
@@ -102,7 +102,7 @@ fn complete() -> Record {
 fn partitions() {
     let mut record = complete();
     record.settle(&Ok(true), false);
-    assert!(record.ok);
+    assert!(record.passed);
     let changes: [fn(&mut Record); 6] = [
         |record| record.groups.clear(),
         |record| {
@@ -127,7 +127,7 @@ fn partitions() {
         let mut record = complete();
         change(&mut record);
         record.settle(&Ok(true), false);
-        assert!(!record.ok);
+        assert!(!record.passed);
         assert_eq!(record.state, "error");
     }
     let mut record = complete();
@@ -137,5 +137,5 @@ fn partitions() {
         cases: vec!["second".into()],
     });
     record.settle(&Ok(true), false);
-    assert!(!record.ok);
+    assert!(!record.passed);
 }

@@ -107,7 +107,7 @@ pub async fn image(
         &image,
     ]);
     let digest = docker::Request {
-        args: &args,
+        arguments: &args,
         stop: lane.stop.clone(),
     }
     .must()
@@ -163,12 +163,12 @@ async fn pull(lane: &Lane, image: &str) -> Result<(), String> {
             image,
         ]);
         let observed = docker::Request {
-            args: &args,
+            arguments: &args,
             stop: lane.stop.clone(),
         }
         .run()
         .await?;
-        if observed.ok {
+        if observed.success {
             let digests: Vec<String> =
                 serde_json::from_slice(&observed.out).map_err(|error| error.to_string())?;
             if digests
@@ -181,7 +181,7 @@ async fn pull(lane: &Lane, image: &str) -> Result<(), String> {
         }
     }
     docker::Request {
-        args: &words(&["pull", "--quiet", image]),
+        arguments: &words(&["pull", "--quiet", image]),
         stop: lane.stop.clone(),
     }
     .must()

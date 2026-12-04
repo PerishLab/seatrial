@@ -54,7 +54,8 @@ pub struct Stage {
     pub name: &'static str,
     pub start: f64,
     pub seconds: f64,
-    pub ok: bool,
+    #[serde(rename = "ok")]
+    pub passed: bool,
 }
 
 #[derive(Serialize)]
@@ -71,7 +72,8 @@ pub struct Record {
     pub cases: Vec<Case>,
     pub stages: Vec<Stage>,
     pub cleanup: Option<bool>,
-    pub ok: bool,
+    #[serde(rename = "ok")]
+    pub passed: bool,
     pub state: &'static str,
     pub error: Option<String>,
     seconds: f64,
@@ -110,7 +112,7 @@ impl Record {
             cases: Vec::new(),
             stages: Vec::new(),
             cleanup: None,
-            ok: false,
+            passed: false,
             state: "error",
             error: None,
             seconds: 0.0,
@@ -119,12 +121,12 @@ impl Record {
         })
     }
 
-    pub fn stage(&mut self, name: &'static str, start: Instant, ok: bool) {
+    pub fn stage(&mut self, name: &'static str, start: Instant, passed: bool) {
         self.stages.push(Stage {
             name,
             start: start.duration_since(self.started).as_secs_f64(),
             seconds: start.elapsed().as_secs_f64(),
-            ok,
+            passed,
         });
     }
 
@@ -132,17 +134,17 @@ impl Record {
         self.seconds = self.started.elapsed().as_secs_f64();
         self.error = result.as_ref().err().cloned();
         let complete = self.coverage() && self.cleanup == Some(true);
-        self.ok = matches!((cancelled, result, complete), (false, Ok(true), true));
+        self.passed = matches!((cancelled, result, complete), (false, Ok(true), true));
         self.state = if cancelled {
             "cancelled"
-        } else if self.ok {
+        } else if self.passed {
             "passed"
         } else if matches!(result, Ok(false)) {
             "failed"
         } else {
             "error"
         };
-        if !cancelled && matches!(result, Ok(true)) && !self.ok {
+        if !cancelled && matches!(result, Ok(true)) && !self.passed {
             self.error = Some("execution evidence is incomplete".into());
         }
     }

@@ -5,12 +5,12 @@ import termios
 import time
 from types import SimpleNamespace
 
-from daily.common import config, profile, settle, until
+from daily.session import config, profile, settle, until
 from daily.entry import describe, finished
 from host import emit
 from terminal import Terminal
 from wire import text, wait
-from .common import Trial, template
+from .trial import Trial, template
 from .proxy import Proxy
 
 

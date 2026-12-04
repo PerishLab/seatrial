@@ -4,7 +4,7 @@ from host import emit
 from terminal import Terminal
 from wire import wait
 from workspace import join
-from ..common import active, command, config, data, launch, profile, sized, state, until
+from ..session import active, command, config, data, launch, profile, sized, state, until
 from ..entry import describe
 
 

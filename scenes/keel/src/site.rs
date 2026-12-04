@@ -74,7 +74,7 @@ impl<'a> Site<'a> {
         format!("http://{}:8080", self.run.lane.host(&self.component()))
     }
 
-    fn spec(&self, entry: &str, args: Vec<String>) -> Spec {
+    fn spec(&self, entry: &str, arguments: Vec<String>) -> Spec {
         let keel = format!("{}:/opt/keel:ro", self.run.keel.display());
         let model = format!("{}:/opt/model.json:ro", self.run.model.display());
         Spec {
@@ -82,7 +82,7 @@ impl<'a> Site<'a> {
             entry: Some(entry.into()),
             env: vec![format!("KEEL_STORE={}", self.url())],
             mounts: vec![format!("{}:{ESTATE}", self.volume), keel, model],
-            args,
+            arguments,
             ..Spec::default()
         }
     }
@@ -94,7 +94,10 @@ impl<'a> Site<'a> {
             .once(&self.spec("/opt/keel", words(args)))
             .await?;
         let text = output.text();
-        Ok((output.ok, if output.ok { text } else { output.err }))
+        Ok((
+            output.success,
+            if output.success { text } else { output.err },
+        ))
     }
 
     pub async fn bootstrap(&self, custody: &str) -> Result<bool, String> {
@@ -132,7 +135,10 @@ impl<'a> Site<'a> {
         spec.mounts[2] = format!("{}:/opt/model.json:ro", path.display());
         let output = self.run.lane.once(&spec).await?;
         let text = output.text();
-        Ok((output.ok, if output.ok { text } else { output.err }))
+        Ok((
+            output.success,
+            if output.success { text } else { output.err },
+        ))
     }
 
     pub fn model(&self) -> Result<Value, String> {
@@ -151,7 +157,7 @@ impl<'a> Site<'a> {
                 words(&["-c", "test ! -e \"$1\" && test ! -L \"$1\"", "sh", &path]),
             ))
             .await?;
-        Ok(output.ok)
+        Ok(output.success)
     }
 
     pub async fn custody(&self, custody: &str) -> Result<Vec<u8>, String> {
@@ -161,7 +167,7 @@ impl<'a> Site<'a> {
             .lane
             .once(&self.spec("cat", words(&[&path])))
             .await?;
-        if !output.ok {
+        if !output.success {
             return Err(format!("custody {custody}: {}", output.err));
         }
         Ok(output.out)
@@ -230,13 +236,13 @@ impl<'a> Site<'a> {
                     entry: Some("sqlite3".into()),
                     user: Some("10001:10001".into()),
                     mounts: vec![format!("{}:{ESTATE}", self.volume)],
-                    args: words(&[&format!("{ESTATE}/keel.db"), text]),
+                    arguments: words(&[&format!("{ESTATE}/keel.db"), text]),
                     ..Spec::default()
                 };
                 self.run.lane.once(&spec).await?
             }
         };
-        match output.ok {
+        match output.success {
             true => Ok(output.text()),
             false => Err(format!("{} sql: {}", self.store.name(), output.err)),
         }

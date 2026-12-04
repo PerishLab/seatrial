@@ -2,7 +2,7 @@ from host import emit
 from terminal import Terminal
 from wire import wait
 from workspace import join
-from ..common import active, legacy as config, launch, profile, state, until
+from ..session import active, legacy as config, launch, profile, state, until
 
 
 def reporting(view, mode):

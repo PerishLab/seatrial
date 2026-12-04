@@ -4,7 +4,7 @@ from host import Host, emit
 from terminal import Terminal
 from wire import geometry, text, wait
 from workspace import join
-from .common import legacy as config, data, send, settle, until
+from .session import legacy as config, data, send, settle, until
 
 
 def page(client, pane, previous=None, top=None):
@@ -87,7 +87,7 @@ def boundary(host, client, target, first):
     assert page(resumed, pane, first, first["first"])["screen"]["cells"] == stable["screen"]["cells"]
     invalid = {"ticket": 1, "back": 0, "scope": dict(first["scope"], host=[0] * 16), "top": first["first"], "column": 0}
     refuse(client, pane, invalid)
-    view = Terminal(host, [*config(host, "", "observer-legacy.toml"), "connect", str(session)], (widthof(first), 25))
+    view = Terminal(host, [*config(host, "", "observer-legacy.toml"), "connect", str(session)], (width(first), 25))
     try:
         until(view, "HISTORY-DONE")
         view.write(b"\x07\x1b[5~")
@@ -108,7 +108,7 @@ def boundary(host, client, target, first):
         view.close()
     invalid["scope"] = first["scope"]
     refuse(client, pane, invalid)
-    client.workspace({"Resize": {"session": session, "geometry": geometry(widthof(first), 23)}})
+    client.workspace({"Resize": {"session": session, "geometry": geometry(width(first), 23)}})
     invalid["top"] = page(client, pane)["first"]
     refuse(client, pane, invalid)
     output(host, client, pane, "c")
@@ -116,7 +116,7 @@ def boundary(host, client, target, first):
     client.workspace({"Close": {"Session": session}})
 
 
-def widthof(value):
+def width(value):
     return value["screen"]["extent"]["width"]
 
 
