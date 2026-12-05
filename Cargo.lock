@@ -483,9 +483,9 @@ checksum = "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
 
 [[package]]
 name = "plumb"
-version = "0.139.0"
+version = "0.174.0"
 source = "sparse+https://cargo.perish.uk/"
-checksum = "e1b3996140e470842735d12ff3b53880b7d670b5230580a2737d0dbb6081022a"
+checksum = "d9a412ad8fd6b0f55b80d6d43e194f049d0af5d49c50fe7bb4610aee31240b62"
 dependencies = [
  "base64 0.22.1",
  "clap",
@@ -511,9 +511,9 @@ dependencies = [
 
 [[package]]
 name = "plumb-macro"
-version = "0.139.0"
+version = "0.174.0"
 source = "sparse+https://cargo.perish.uk/"
-checksum = "6306cf7c1c61dced6703cdbe94f03416e1e5982ce4c1c80538fa96361f3064c4"
+checksum = "826f6fd8d8091dc4608f266f714fc99ce9ee5717c202e77e0aa71520b2840043"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -556,9 +556,9 @@ checksum = "69cdb34c158ceb288df11e18b4bd39de994f6657d83847bdffdbd7f346754b0f"
 
 [[package]]
 name = "radicula-config"
-version = "0.13.0"
+version = "0.21.0"
 source = "sparse+https://cargo.perish.uk/"
-checksum = "31c56abfc87fd405e9c46c566d6bcb396c5612448120229e85d3c5539dcc23a3"
+checksum = "3131fea5deb2dd44eb69e0e3b8ecf00cffc75046a15b74c806a39c6c16edd76a"
 dependencies = [
  "radicula-config-macros",
  "serde",
@@ -567,9 +567,9 @@ dependencies = [
 
 [[package]]
 name = "radicula-config-macros"
-version = "0.13.0"
+version = "0.21.0"
 source = "sparse+https://cargo.perish.uk/"
-checksum = "0046123dfa70d73e37e5ac8103344a7a66bab899209d2b6a44169d71a3b16082"
+checksum = "3d89d6877fffa9069bc5c185daa0fa4535d76a82228a7ccf367d1633b9c333d2"
 dependencies = [
  "proc-macro-crate",
  "proc-macro2",
@@ -579,31 +579,32 @@ dependencies = [
 
 [[package]]
 name = "radicula-context"
-version = "0.13.0"
+version = "0.21.0"
 source = "sparse+https://cargo.perish.uk/"
-checksum = "5ab2d0cb12f58502b2576d15606ad8b06df7f6dcf78f497bfa459b65a48f8e21"
+checksum = "a9f4c71d04274f4a555fdc8f1014ba15e4e1d8fd0d82ce50e74210ecc0c5edd4"
 dependencies = [
  "pin-project-lite",
 ]
 
 [[package]]
 name = "radicula-git"
-version = "0.13.0"
+version = "0.21.0"
 source = "sparse+https://cargo.perish.uk/"
-checksum = "640c5a3a4dea8d6a6894fc102a8efd6fee37b519b49d9b03c1464cfc54895acd"
+checksum = "d1d5ffcaa0f7373b86521aea2566c43ebc867f78e907542a37114fca29779ea6"
 
 [[package]]
 name = "radicula-lock"
-version = "0.13.0"
+version = "0.21.0"
 source = "sparse+https://cargo.perish.uk/"
-checksum = "fb2fdf57f475077d02cf297e4fa59ad43f288dade35c17e52fd9f81d150de546"
+checksum = "52e481c6aaef11591ae3fd19438e85afd6e0398662c5ce2d3379f7a1f0f4392d"
 
 [[package]]
 name = "radicula-process"
-version = "0.13.0"
+version = "0.21.0"
 source = "sparse+https://cargo.perish.uk/"
-checksum = "f5ee0711b1acac2ae3887923c8117059bd48fc0c42a987fd2ddd050336e4a891"
+checksum = "36e2c4e0f3a58920e83294fb70526681ea9abfbb8dcb8be5e4e2488c42657779"
 dependencies = [
+ "libc",
  "serde",
  "sha2 0.10.9",
  "tokio",
