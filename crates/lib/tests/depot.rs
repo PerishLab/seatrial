@@ -23,7 +23,7 @@ impl Host {
         let url = format!("http://{}", listener.local_addr().unwrap());
         let objects = files
             .iter()
-            .map(|(path, body)| v3::Object {
+            .map(|(path, body)| v3::Entry {
                 path: (*path).into(),
                 sha256: sha(body),
                 size: body.len() as u64,
