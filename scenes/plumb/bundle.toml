@@ -45,3 +45,15 @@ group = "cache"
 id = "cache-run"
 manifest = "cache/run.toml"
 group = "cache"
+
+[[groups]]
+id = "seal"
+root = "seal"
+setup = []
+binding = "generation"
+profile = "host/v1"
+
+[[cases]]
+id = "plumb-seal"
+manifest = "seal/check.toml"
+group = "seal"
