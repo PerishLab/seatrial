@@ -1,0 +1,4 @@
+products = ["plumb", "simplex"]
+timeout = 240
+default = false
+command = ["sh", "-eu", "run.sh"]
