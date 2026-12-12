@@ -30,6 +30,8 @@ def revision(source, environment):
 
 def specimen(source, environment):
     commit, tree = revision(source, environment)
+    if any((source / name).is_symlink() for name in ("plumb.toml", "simplex.toml")):
+        raise ValueError("workspace manifests must be regular files")
     policy = tomllib.loads((source / "plumb.toml").read_text())
     release = policy["release"]
     seat, = release["simplex"]["lemmas"]
@@ -77,6 +79,29 @@ def produce(source, simplex, env, seat):
                 detail=result.stderr.decode(errors="replace").strip()[:300] or (f"seal exit {result.returncode}" if result.returncode else ""))
 
 
+def assemble(work, tools, item, expected):
+    source = work / "workspace"
+    source.mkdir()
+    stamp.prepare(tools.source, source, item)
+    home = work / "simplex"
+    cmd = [tools.simplex, "publish", "lemmas/" + item["seat"], "--home", home]
+    result = subprocess.run(cmd, cwd=source, env=reader.environment(work),
+                            capture_output=True, timeout=90)
+    if result.returncode:
+        error = result.stderr.decode(errors="replace").strip()[:300]
+        return dict(ok=False, code=result.returncode, detail=error or "local Simplex publish failed")
+    directory = home / "store" / item["coordinate"]
+    archive = directory / "source.tar"
+    seal = directory / "seal.toml"
+    if any(path.is_symlink() or not path.is_file() for path in (archive, seal)):
+        raise ValueError("local Simplex publish did not create a regular archive and seal")
+    observed = digest(seal.read_bytes())
+    match = observed == expected
+    return dict(ok=match, code=0, sha256=observed, bytes=seal.stat().st_size,
+                source=digest(archive.read_bytes()), archive_bytes=archive.stat().st_size,
+                detail="" if match else "local Simplex publish produced a different seal")
+
+
 def compare(work, tools, item, expected):
     result = stamp.run(work, tools.source, tools, item)
     if result["ok"] and result["sha256"] != expected:
@@ -102,13 +127,14 @@ def trial(record, work, tools):
     sealed = execute(record, "produce", lambda: produce(tools.source, tools.simplex, env, item["seat"]))
     expected = sealed["sha256"]
     execute(record, "stamp", lambda: compare(work, tools, item, expected))
-    execute(record, "wharf", lambda: reader.check(work, tools.source, item, expected))
+    parcel = execute(record, "package", lambda: assemble(work, tools, item, expected))
+    execute(record, "wharf", lambda: reader.check(work, item, parcel))
     if revision(tools.source, env) != (item["commit"], item["tree"]):
         raise ValueError("input changed during the comparison")
 
 
 def main(tools):
-    steps = ["input", "produce", "stamp", "wharf"]
+    steps = ["input", "produce", "stamp", "package", "wharf"]
     record = dict(lane=tools.lane, stages={key: dict(state="not-run") for key in steps},
                   failed=None, cleanup=False)
     start = time.monotonic()
