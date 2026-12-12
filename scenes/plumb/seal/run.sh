@@ -2,20 +2,20 @@ set -eu
 if test "${1:-}" = --help; then
     cat <<'HELP'
 Run the optional plumb-seal scene on Linux with Docker, git, Python 3.12+
-and a clean, single-Lemma input with a stable coordinate, such as Keel or
-Enigma. The input repository is a test specimen. No checkout of a tested
-tool is required. Use a trusted archive of the Wharf workflow CLI that
-ships scripts.media, its lib and resources at the exact revision under test.
+and a clean Git specimen declaring one dependency-free Lemma with a stable
+coordinate, such as Keel or Enigma. Its version may be unpublished.
+No checkout of a tested tool is required. Use a trusted archive of the Wharf workflow CLI that
+supports scripts.selfcheck simplex-parcel at the exact revision under test.
 
 From the Seatrial root, set WHARF_ROOT to the location of Wharf's release
-materials, WHARF_REV to the commit from the distribution plan, and
+materials, WHARF_REV to the exact Wharf commit under test, and
 SEAL_SOURCE to the absolute path of the specimen. For example, run
 
     export SEAL_SOURCE
     out=$(mktemp -d)
     export SEAL_WHARF="$out/wharf.tar"
     git -C "$WHARF_ROOT" archive "$WHARF_REV" scripts lib resources >"$SEAL_WHARF"
-    cp seatrial.toml "$out/pins.toml"
+    sed '/^\[plumb\]/,/^$/s/channel = "rc"/channel = "stable"/' seatrial.toml >"$out/pins.toml"
     cat >>"$out/pins.toml" <<'PINS'
 
 [simplex]
@@ -28,14 +28,17 @@ PINS
 Keep the case log alongside the new run/v1 report for the stage digests,
 elapsed seconds, first failure and cleanup. Remove only this run's temporary
 directory after reviewing both. The local scene override provides development
-evidence. The root pins select Plumb RC. Set its channel to stable in the temporary
-file to repeat against a promoted release.
+evidence. The example selects stable Plumb and Simplex. For another Plumb
+channel change only its entry in the temporary pins file.
 
-The stamp uses dry-run against a private local Git fixture. Wharf simplex-plan
-reads the public registry. It can check an already published reference with
-the same seal bytes. A missing or different public object cannot establish
-local parcel acceptance. The scene stops and reports that gap without
-publishing anything. This optional comparison grants no release qualification.
+The produce stage runs Simplex seal. Stamp performs a dry-run in a private
+Git fixture. Package runs Simplex publish with a fresh local --home on a copy
+of the Lemma. Wharf reads the resulting source.tar and seal.toml through
+simplex-parcel. Compare the three generated seal digests with Wharf's seal
+digest and check the archive digest against the local package. A mismatched
+digest, missing file or unsupported Wharf command fails the run. No registry
+reference is used. The runner may download tools before the comparison.
+No public write or release qualification is involved.
 HELP
     exit 0
 fi
