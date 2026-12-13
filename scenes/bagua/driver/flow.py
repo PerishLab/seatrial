@@ -52,11 +52,13 @@ def input(host):
     wait(lambda: (host.root / "ready").exists())
     blocks = [chr(65 + index) * 4096 for index in range(8)]
     pending = {owner.send({"Send": {"pane": pane, "input": {"Text": block}}}) for block in blocks}
-    while pending:
+    deadline = time.monotonic() + 10
+    while pending and time.monotonic() < deadline:
         reply = owner.read().get("Reply")
         if reply and reply["request"] in pending:
             assert "Ok" in reply["result"], reply
             pending.remove(reply["request"])
+    assert not pending, pending
     owner.close()
     (host.root / "read").touch()
     receipt = host.root / "input.sha256"

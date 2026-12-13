@@ -3,19 +3,25 @@ import socket
 import struct
 import time
 
+from .codec import FALLBACK, FRAME, REQUEST, message
+
 
 class Wire:
     def __init__(self, path):
         self.socket = socket.socket(socket.AF_UNIX)
         self.socket.settimeout(8)
-        self.socket.connect(str(path))
         self.bytes = bytearray()
         self.next = 0
         self.events = []
-        self.hello = self.read()["Hello"]
-        self.version = self.hello["version"]
-        assert self.version == 11, self.hello
-        assert self.hello["client"] and self.hello["canvas"]
+        try:
+            self.socket.connect(str(path))
+            self.hello = self.read()["Hello"]
+            self.version = self.hello["version"]
+            assert self.version == 14, self.hello
+            assert self.hello["client"] and self.hello["canvas"]
+        except Exception:
+            self.close()
+            raise
 
     def close(self):
         self.socket.close()
@@ -24,10 +30,10 @@ class Wire:
         while len(self.bytes) < 4:
             self.receive()
         size = struct.unpack("!I", self.bytes[:4])[0]
-        assert 0 < size <= 8388608
+        assert 0 < size <= FRAME
         while len(self.bytes) < size + 4:
             self.receive()
-        value = json.loads(self.bytes[4:size + 4])
+        value = message(self.bytes[4:size + 4])
         del self.bytes[:size + 4]
         if "Process" in value:
             self.events.append(value["Process"])
@@ -41,8 +47,9 @@ class Wire:
 
     def send(self, command):
         self.next += 1
-        data = json.dumps({"version": self.version, "id": self.next, "command": command}).encode()
-        assert len(data) <= 131072
+        value = {"version": self.version, "id": self.next, "command": command}
+        data = FALLBACK + json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode()
+        assert len(data) <= REQUEST
         self.socket.sendall(struct.pack("!I", len(data)) + data)
         return self.next
 

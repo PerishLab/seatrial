@@ -56,8 +56,13 @@ def routing(host):
         assert sum("WINDOW-ONE" in body for body in targets.values()) == 1
         assert sum("WINDOW-TWO" in body for body in targets.values()) == 1
         assert all("RETURN-FIRST" not in body for pane, body in targets.items() if pane != second)
+        batches = [b"BATCHED-SPLIT", b"RETURN-FIRST", b"WINDOW-ONE", b"WINDOW-TWO"]
+        wait(lambda: len(data(host, "plain.bin")) >= sum(map(len, batches)))
+        recorded = data(host, "plain.bin")
+        assert len(recorded) == sum(map(len, batches)) and all(recorded.count(part) == 1 for part in batches), recorded
         view.write(b"\x11\x1b[200~=LEGAL-PASTE\x1b[201~")
-        wait(lambda: data(host, "plain.bin").endswith(b"=LEGAL-PASTE"))
+        wait(lambda: data(host, "plain.bin") == recorded + b"=LEGAL-PASTE")
+        wait(lambda: "LEGAL-PASTE" in text(client.screen(second)))
         until(view, "LEGAL-PASTE")
         assert len(state(client)["windows"]) == 3
         admitted = data(host, "plain.bin")
