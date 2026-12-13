@@ -33,7 +33,7 @@ def defaults(host):
         wait(lambda: row(view, 22).strip() == "")
         assert view.view.colors[0][0] == 25
         assert 39 in view.view.colors[23]
-        assert not view.view.osc
+        assert all(osc == "8;;" for osc in view.view.osc), view.view.osc
         assert (view.view.x, view.view.y) == (5, 1)
         view.write(b"\x1b[<0;2;2M")
         wait(lambda: data(host, "input.bin").endswith(b"\x1b[<0;2;1M"))

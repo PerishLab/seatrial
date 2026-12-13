@@ -18,7 +18,8 @@ def page(client, pane, previous=None, top=None):
 
 def refuse(client, pane, read):
     request = client.send({"History": {"pane": pane, "read": read}})
-    while True:
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline:
         message = client.read()
         reply = message.get("Reply", {})
         if reply.get("request") == request and "Err" in reply.get("result", {}):
@@ -27,6 +28,7 @@ def refuse(client, pane, read):
         if finished.get("request") == request:
             assert "Err" in finished["result"], finished
             return finished["result"]["Err"]
+    raise AssertionError("history refusal did not finish")
 
 
 def rows(value):

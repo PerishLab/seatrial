@@ -1,19 +1,19 @@
-import json
-import os
 import select
 import socket
 import struct
 import threading
 
+from wire.codec import FRAME, REQUEST, message, request
 
-def packets(buffer, limit):
+
+def packets(buffer, limit, decode):
     while len(buffer) >= 4:
         size = struct.unpack("!I", buffer[:4])[0]
         assert 0 < size <= limit
         if len(buffer) < size + 4:
             return
         raw = bytes(buffer[:size + 4])
-        value = json.loads(raw[4:])
+        value = decode(raw[4:])
         del buffer[:size + 4]
         yield value, raw
 
@@ -122,8 +122,9 @@ class Proxy:
 
     def frames(self, peer, buffer):
         downstream, upstream = self.peers
-        limit = 131072 if peer is downstream else 8388608
-        for value, raw in packets(buffer, limit):
+        limit = REQUEST if peer is downstream else FRAME
+        decode = request if peer is downstream else message
+        for value, raw in packets(buffer, limit, decode):
             if peer is downstream:
                 self.request(value)
                 if self.mode == "metadata" and self.held.is_set():
