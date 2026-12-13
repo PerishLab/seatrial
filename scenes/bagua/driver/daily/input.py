@@ -52,14 +52,21 @@ def routing(host):
         wait(lambda: len(state(client)["windows"]) == 3)
         wait(lambda: state(client)["selected"] == initial["selected"])
         wait(lambda: "RETURN-FIRST" in text(client.screen(second)))
-        targets = {pane["id"]: text(client.screen(pane["id"])) for pane in panes(state(client))}
+        batches = [b"BATCHED-SPLIT", b"RETURN-FIRST", b"WINDOW-ONE", b"WINDOW-TWO"]
+        size = sum(map(len, batches))
+        wait(lambda: len(data(host, "plain.bin")) >= size)
+        recorded = data(host, "plain.bin")
+        assert len(recorded) == size and all(recorded.count(part) == 1 for part in batches), recorded
+
+        def rendered():
+            screens = {pane["id"]: text(client.screen(pane["id"])) for pane in panes(state(client))}
+            if all(any(name in body for body in screens.values()) for name in ["WINDOW-ONE", "WINDOW-TWO"]):
+                return screens
+
+        targets = wait(rendered)
         assert sum("WINDOW-ONE" in body for body in targets.values()) == 1
         assert sum("WINDOW-TWO" in body for body in targets.values()) == 1
         assert all("RETURN-FIRST" not in body for pane, body in targets.items() if pane != second)
-        batches = [b"BATCHED-SPLIT", b"RETURN-FIRST", b"WINDOW-ONE", b"WINDOW-TWO"]
-        wait(lambda: len(data(host, "plain.bin")) >= sum(map(len, batches)))
-        recorded = data(host, "plain.bin")
-        assert len(recorded) == sum(map(len, batches)) and all(recorded.count(part) == 1 for part in batches), recorded
         view.write(b"\x11\x1b[200~=LEGAL-PASTE\x1b[201~")
         wait(lambda: data(host, "plain.bin") == recorded + b"=LEGAL-PASTE")
         wait(lambda: "LEGAL-PASTE" in text(client.screen(second)))

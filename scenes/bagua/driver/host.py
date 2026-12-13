@@ -24,9 +24,16 @@ class Host:
         config = self.root / "server.toml"
         settings = ["--config", str(config)] if config.exists() else ["--no-config"]
         self.process = subprocess.Popen([self.binary, *settings, "--socket", str(self.path), "serve"], env=self.env, stdout=self.log, stderr=self.log)
-        wait(lambda: self.path.exists() or self.process.poll() is not None)
+        wait(self.ready)
         assert self.process.poll() is None
         assert self.path.stat().st_mode & 0o777 == 0o600
+
+    def ready(self):
+        assert self.process.poll() is None, "host exited during startup"
+        try:
+            return self.path.stat().st_mode & 0o777 == 0o600
+        except FileNotFoundError:
+            return False
 
     def wire(self):
         client = Wire(self.path)
