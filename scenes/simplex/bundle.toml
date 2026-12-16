@@ -26,3 +26,8 @@ group = "simplex"
 id = "simplex-keel"
 manifest = "keel/case.toml"
 group = "simplex"
+
+[[cases]]
+id = "simplex-compare"
+manifest = "compare/case.toml"
+group = "simplex"

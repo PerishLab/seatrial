@@ -1,0 +1,111 @@
+import enigma.cipher.{aead, gcm, packet}
+import enigma.curve.{edwards, exchange}
+import process
+
+view Frame {
+    material: packet.Input
+    data: &[u8]
+    kind: u8
+}
+
+fn glyph(half: u8) -> u8 {
+    pick(half < 10, 48 + half, 87 + half)
+}
+
+fn hex(bytes: &[u8], out: &var [u8], start: usize) -> usize {
+    let at = start
+    for index in 0..bytes.len() {
+        const value = bytes[index]
+        out[at] = glyph(value >> 4)
+        out[at + 1] = glyph(value & 15)
+        at += 2
+    }
+    at
+}
+
+fn emit(label: Text, data: &[u8]) -> bool {
+    let raw: [u8; 256] = [0; 256]
+    const head = label.write(&var raw, 0)
+    raw[head] = 32
+    const end = hex(data, &var raw, head + 1)
+    raw[end] = 10
+    switch process.write(1, &raw[..end + 1]) {
+        Result.ok(size) => size == end + 1
+        Result.err(fault) => false
+    }
+}
+
+fn seed(bias: u8) -> [u8; 32] {
+    let out: [u8; 32] = [0; 32]
+    for index in 0..32 {
+        out[index] = ((index.as<u8>() * 17) + bias) ^ 91
+    }
+    out
+}
+
+fn seal(frame: Frame, out: &var [u8], tag: &var [u8]) -> bool {
+    early frame.kind == 1 => aead.seal(frame.data, frame.material, out, tag)
+    gcm.seal(frame.data, frame.material, out, tag)
+}
+
+fn open(frame: Frame, tag: &[u8], out: &var [u8]) -> bool {
+    early frame.kind == 1 => aead.open(frame.data, frame.material, tag, out)
+    gcm.open(frame.data, frame.material, tag, out)
+}
+
+fn agree() -> bool {
+    const left = seed(3)
+    const right = seed(19)
+    let front: [u8; 32] = [0; 32]
+    let back: [u8; 32] = [0; 32]
+    exchange.public(&left, &var front)
+    exchange.public(&right, &var back)
+    let first: [u8; 32] = [0; 32]
+    let second: [u8; 32] = [0; 32]
+    early !exchange.agree(&left, &back, &var first) => false
+    early !exchange.agree(&right, &front, &var second) => false
+    early &first != &second => false
+    emit("EXCHANGE", &first)
+}
+
+fn sign() -> bool {
+    const secret = seed(7)
+    let key: [u8; 32] = [0; 32]
+    let code: [u8; 64] = [0; 64]
+    let message: [u8; 25] = [0; 25]
+    const size = "seatrial compare specimen".write(&var message, 0)
+    edwards.public(&secret, &var key)
+    edwards.sign(&secret, &message[..size], &var code)
+    early !edwards.verify(&key, &message[..size], &code) => false
+    message[0] = message[0] ^ 1
+    early edwards.verify(&key, &message[..size], &code) => false
+    emit("SIGNATURE", &code)
+}
+
+fn cipher(kind: u8, name: Text) -> bool {
+    const key = seed(kind * 11)
+    const nonce: [u8; 12] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    const extra: [u8; 4] = [0, 42, 125, 255]
+    let plain: [u8; 25] = [0; 25]
+    const size = "seatrial compare specimen".write(&var plain, 0)
+    let sealed: [u8; 25] = [0; 25]
+    let opened: [u8; 25] = [0; 25]
+    let tag: [u8; 16] = [0; 16]
+    const material = packet.Input { key: &key, nonce: &nonce, aad: &extra }
+    const write = Frame { material, data: &plain[..size], kind }
+    early !seal(write, &var sealed, &var tag) => false
+    const read = Frame { material, data: &sealed[..size], kind }
+    early !open(read, &tag, &var opened) || &opened != &plain => false
+    let bad = tag
+    bad[0] = bad[0] ^ 1
+    early open(read, &bad, &var opened) => false
+    emit(name, &tag)
+}
+
+pub fn run() -> i64 {
+    early !agree() => 1
+    early !sign() => 2
+    early !cipher(1, "CHACHA") => 3
+    early !cipher(2, "AESGCM") => 4
+    0
+}

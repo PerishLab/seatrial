@@ -1,0 +1,114 @@
+import keel.{place, shape}
+import keel.root.command.{entry, stamp}
+import keel.root.engine.kernel
+import keel.root.journal.segment
+import keel.root.view.snapshot
+import keel.tree.order
+import process
+
+fn digits(value: u64, output: &var [u8], start: usize) -> usize {
+    const radix: u64 = 10
+    const digit: u8 = 48
+    let power: u64 = 1
+    let at = start
+    for step in 0..20 {
+        early value / power < radix => break
+        power = power * radix
+    }
+    for step in 0..20 {
+        output[at] = digit + ((value / power) % radix).as<u8>()
+        at += 1
+        power = power / radix
+        early power == 0 => break
+    }
+    at
+}
+
+fn note(word: Text, value: u64) -> bool {
+    let raw: [u8; 64] = [0; 64]
+    const start = word.write(&var raw, 0)
+    raw[start] = 32
+    const end = digits(value, &var raw, start + 1)
+    raw[end] = 10
+    switch process.write(1, &raw[..end + 1]) {
+        Result.ok(size) => size == end + 1
+        Result.err(fault) => false
+    }
+}
+
+fn key(step: u64) -> [u8; 9] {
+    let bytes: [u8; 9] = [0; 9]
+    bytes[0] = 1
+    for index in 0..8 {
+        bytes[index + 1] = (step >> (index * 8)).as<u8>()
+    }
+    bytes
+}
+
+fn body(step: u64) -> [u8; 16] {
+    let bytes: [u8; 16] = [0; 16]
+    for index in 0..16 {
+        bytes[index] = ((step * 13 + index.as<u64>() * 7) % 251).as<u8>()
+    }
+    bytes
+}
+
+fn load() -> Option<kernel.Engine> {
+    const layout = kernel.Plan { cache: 16, room: 128, slots: 3, stride: 16, auto: 0, quota: 0 }
+    const form = shape.Shape { sector: shape.grain, page: shape.compact, span: shape.compact * 72 }
+    const log = shape.Shape { sector: shape.grain, page: shape.compact, span: shape.compact * 48 }
+    let disk = place.open(form)?
+    let journal = place.open(log)?
+    early layout.format(&var disk, &var journal) != segment.Status.none.raw() => Option.none
+    let report = kernel.empty()
+    layout.open(&var report, disk, journal)
+}
+
+fn scan(frame: &snapshot.Snapshot, engine: &var kernel.Engine) -> Option<u64> {
+    let sum: u64 = 0
+    for step in 1..9 {
+        const item = key(step)
+        const expect = body(step)
+        const got = engine.read(frame, &item)
+        early got.tone != order.Tone.pass.raw() || got.slice() != &expect => Option.none
+        sum += got.slice()[0].as<u64>() * step
+    }
+    Option.some(sum)
+}
+
+fn verify(engine: &var kernel.Engine) -> Option<u64> {
+    let frame = engine.snapshot()?
+    const out = scan(&frame, engine)
+    engine.release(&var frame)
+    out
+}
+
+fn commit(step: u64, engine: &var kernel.Engine) -> bool {
+    const item = key(step)
+    const value = body(step)
+    const kind = entry.Kind.put.raw()
+    switch entry.open().push(kind, &item, &value) {
+        Option.some(batch) => {
+            const wrote = engine.write(stamp.make(step, stamp.zero, stamp.zero), &batch)
+            wrote.pass() && wrote.summary.tail == step
+        }
+        Option.none => false
+    }
+}
+
+fn check() -> Option<u64> {
+    let engine = load()?
+    for step in 1..9 {
+        early !commit(step, &var engine) => Option.none
+    }
+    const sum = verify(&var engine)?
+    early !note("LSN", engine.water().lsn) || !note("SUM", sum) => Option.none
+    Option.some(sum)
+}
+
+pub fn run() -> i64 {
+    switch check() {
+        Option.some(sum) => 0
+        Option.none => 1
+    }
+}

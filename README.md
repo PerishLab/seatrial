@@ -240,6 +240,30 @@ in a private workspace and store. No test binary enters a production library.
 - `simplex-keel` repeatedly kills a transaction writer with SIGKILL, reopens
   the same files and verifies committed keys and values, alternating roots
   and WAL replay. This checks process crashes, without simulating power loss.
+- `simplex-compare` (`default = false`, `role = "diagnostic"`) is an opt-in
+  read-only compiler comparison case excluded from the default suite and
+  release gate. Run `sh -eu scenes/simplex/compare/run.sh --help` for full
+  options. Given `SIMPLEX_CANDIDATE=/abs/path/to/simplex` (plus optional
+  `SIMPLEX_CANDIDATE_ORIGIN`, `SIMPLEX_CANDIDATE_TARGETS`, and
+  `SIMPLEX_SEAL_EVOLUTION`), it compares the candidate compiler against the
+  formal `$SEATRIAL_BINARY_SIMPLEX` in isolated temporary `--home` stores and
+  workspaces across two pinned real specimens: `perish/enigma/0.2.0/stable`
+  (small lemma) and `perish/keel/0.34.0/stable` plus Keel baseline `v0.1.0`
+  specs `evolve/codec/format.sx` and `gate/recover.sx` (large application).
+  It checks three stages without stopping at the first mismatch:
+  `seal_capacity`, `seal_read_build`, and `runtime_behavior`. Compatibility
+  requires matching stage pass/fail outcomes, semantic `source`/`api`/`abi`
+  identity (with explicit `SIMPLEX_SEAL_EVOLUTION` declaration when ABI
+  layout intentionally evolves), and identical deterministic probe/spec exit
+  codes and outputs; native machine-code binary SHA-256 differences are
+  recorded without failing normal compiler evolution. Non-host targets in the
+  declared target matrix and skipped downstream stages remain explicit
+  `status: "not-run"` entries with reasons. Keep the stdout JSON log alongside
+  the `seatrial.run/v1` report for per-specimen and per-stage timings and
+  difference details. This rapid comparison screens compiler regressions
+  before promotion and does not replace Keel's full 146 unit specs, the four
+  default `scenes/simplex` normative cases, cross-platform execution, or
+  formal Depot qualification.
 
 Keep the log with the run/v1 report. The report records lane, products,
 case verdicts and cleanup. Each case emits a JSON line to stdout with the
