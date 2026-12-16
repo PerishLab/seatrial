@@ -1,0 +1,66 @@
+import driver.{files, goods, web}
+import process
+import wangluo.client.port
+import wangluo.edge.{meter, session}
+import wangluo.trust.{chain, der}
+
+fn argument(index: usize, output: &var [u8]) -> Option<usize> {
+    switch process.argument(index, output) {
+        Result.ok(size) => size
+        Result.err(fault) => Option.none
+    }
+}
+
+fn test(name: &[u8], host: &[u8], roots: chain.Bundle) -> Option<i64> {
+    const due = meter.Meter.delay(9000)?
+    let head: [u8; 9] = [0; 9]
+    const size = "http/1.1".write(&var head, 1)
+    head[0] = (size - 1).as<u8>()
+    const link = session.Link { host, port: web.channel(name), alpn: &head[..size], roots, due }
+    Option.some(reach(name, link))
+}
+
+fn limit(span: u64, backup: u64) -> u64 {
+    switch meter.Meter.delay(span) {
+        Option.some(value) => value
+        Option.none => backup
+    }
+}
+
+fn reach(name: &[u8], link: session.Link) -> i64 {
+    switch session.Session.dial(link) {
+        Result.ok(opened) => {
+            let wire = opened
+            const ok = check(&var wire, link, name)
+            session.finish(wire, limit(250, link.due))
+            pick(ok, 0, 3)
+        }
+        Result.err(code) => pick(web.reject(name) && code == port.Error.secure.raw(), 0, 20 + code.as<i64>())
+    }
+}
+
+fn check(wire: &var session.Session, link: session.Link, name: &[u8]) -> bool {
+    early name == "object" => goods.check(wire, link)
+    early name == "stream" => web.events(link, wire)
+    early name == "rest" || name == "timeout" || name == "post" => web.exchange(link, wire, name)
+    false
+}
+
+fn run() -> Option<i64> {
+    let mode: [u8; 16] = [0; 16]
+    let name: [u8; 128] = [0; 128]
+    let root: [u8; 4096] = [0; 4096]
+    const count = argument(1, &var mode)?
+    const size = argument(2, &var name)?
+    const width = files.load("/trial/ca.der", &var root)?
+    const spans = [der.Span { start: 0, end: width }]
+    const roots = chain.Bundle { data: &root[..width], spans: &spans }
+    test(&mode[..count], &name[..size], roots)
+}
+
+pub fn enter() -> i64 {
+    switch run() {
+        Option.some(code) => code
+        Option.none => 1
+    }
+}

@@ -1,0 +1,23 @@
+import driver.{curve, expand, packet}
+import process
+
+pub fn run() -> i64 {
+    let raw: [u8; 16] = [0; 16]
+    const size = switch process.argument(1, &var raw) {
+        Result.ok(found) => switch found {
+            Option.some(size) => size
+            Option.none => 0
+        }
+        Result.err(fault) => 0
+    }
+    const name = &raw[..size]
+    early name == "expand" => pick(expand.check(), 0, 1)
+    early name == "keys" => pick(curve.keys(), 0, 1)
+    early name == "derive" => pick(curve.derive(), 0, 1)
+    early name == "sign" => pick(curve.sign(), 0, 1)
+    early name == "verify" => pick(curve.check(), 0, 1)
+    early name == "chacha" => pick(packet.test(1), 0, 1)
+    early name == "short" => pick(packet.test(2), 0, 1)
+    early name == "long" => pick(packet.test(3), 0, 1)
+    1
+}

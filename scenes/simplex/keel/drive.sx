@@ -1,0 +1,110 @@
+import keel.root.command.{entry, stamp}
+import keel.root.engine.kernel
+import keel.root.view.snapshot
+import keel.space.chaos.audit
+import keel.space.disk.store
+import keel.space.epoch
+import keel.tree.order
+import driver.{barrier, trace}
+
+fn key(tag: u8, step: u64) -> [u8; 9] {
+    let bytes: [u8; 9] = [0; 9]
+    bytes[0] = tag
+    for index in 0..8 {
+        bytes[index + 1] = (step >> (index * 8)).as<u8>()
+    }
+    bytes
+}
+
+fn body(step: u64) -> List<u8> {
+    const width: usize = pick(step % 3 == 0, 6600, 16)
+    const zero: u8 = 0
+    let raw = List.filled(width, zero)
+    for index in 0..width {
+        raw[index] = ((step + index.as<u64>() * 7) % 251).as<u8>()
+    }
+    raw
+}
+
+fn words(step: u64) -> Option<entry.Batch> {
+    const item = key(1, step)
+    const head = key(2, 0)
+    const next = key(3, step)
+    const prior = key(3, step - 1)
+    const raw = body(step)
+    const kind = entry.Kind.put.raw()
+    let batch = entry.open().push(kind, &item, &raw)?.push(kind, &head, &item)?.push(kind, &next, &item)?
+    early step == 1 => Option.some(batch)
+    batch.erase(&prior)
+}
+
+fn commit(cursor: u64, engine: &var kernel.Engine, disk: &store.Store) -> Option<u64> {
+    const step = engine.water().lsn + 1
+    const list = words(step)?
+    const before = engine.track.deck.head
+    const wrote = engine.write(stamp.make(step, stamp.zero, stamp.zero), &list)
+    early !wrote.pass() || wrote.summary.tail != step => Option.none
+    early !engine.track.deck.head.same(before) => Option.none
+    early !barrier.commit(cursor, step, engine, &disk.log) => Option.none
+    early !trace.note("COMMIT", step) => Option.none
+    Option.some(step)
+}
+
+pub fn write(engine: &var kernel.Engine, disk: &store.Store) -> bool {
+    for turn in 0..80 {
+        const cursor = engine.track.deck.cursor
+        const step = switch commit(cursor, engine, disk) {
+            Option.some(value) => value
+            Option.none => 0
+        }
+        early step == 0 => false
+        const check = engine.check().lsn
+        early step - check < 3 => continue
+        early !barrier.checkpoint(engine, disk) => false
+    }
+    false
+}
+
+fn record(step: u64, frame: &snapshot.Snapshot, engine: &var kernel.Engine) -> bool {
+    const expected = body(step)
+    const item = key(1, step)
+    const got = engine.read(frame, &item)
+    got.tone == order.Tone.pass.raw() && got.slice() == &expected
+}
+
+fn ledger(last: u64, frame: &snapshot.Snapshot, engine: &var kernel.Engine) -> bool {
+    const head = key(2, 0)
+    const front = engine.read(frame, &head)
+    early last == 0 => front.tone == order.Tone.miss.raw()
+    const expect = key(1, last)
+    early front.tone != order.Tone.pass.raw() || front.slice() != &expect => false
+    for step in 1..last + 1 {
+        early !record(step, frame, engine) => false
+        const item = key(3, step)
+        const found = engine.read(frame, &item)
+        early step < last && found.tone != order.Tone.miss.raw() => false
+        early step == last && found.slice() != &expect => false
+    }
+    true
+}
+
+fn check(last: u64, engine: &var kernel.Engine) -> Option<bool> {
+    let frame = engine.snapshot()?
+    const ok = ledger(last, &frame, engine)
+    const done = engine.release(&var frame)
+    Option.some(ok && done == epoch.Status.none)
+}
+
+pub fn verify(root: u64, sealed: u64, engine: &var kernel.Engine) -> bool {
+    const last = engine.water().lsn
+    const report = audit.tree(false, engine)
+    early report.code != 0 => trace.note("AUDIT", report.code.as<u64>()) && false
+    const ok = switch check(last, engine) {
+        Option.some(value) => value
+        Option.none => false
+    }
+    early !ok => false
+    early !trace.note("ROOT", root) || !trace.note("CHECK", sealed) => false
+    early !trace.note("SPILL", report.spills) || !trace.note("PENDING", report.pending) => false
+    trace.note("RECOVER", last)
+}

@@ -1,0 +1,49 @@
+import enigma.cipher.{aead, gcm, packet}
+import driver.files
+
+view Frame {
+    material: packet.Input
+    data: &[u8]
+    kind: u8
+}
+
+fn seal(frame: Frame, output: &var [u8], code: &var [u8]) -> bool {
+    early frame.kind == 1 => aead.seal(frame.data, frame.material, output, code)
+    gcm.seal(frame.data, frame.material, output, code)
+}
+
+fn open(frame: Frame, code: &[u8], output: &var [u8]) -> bool {
+    early frame.kind == 1 => aead.open(frame.data, frame.material, code, output)
+    gcm.open(frame.data, frame.material, code, output)
+}
+
+fn match(frame: Frame, plain: &[u8]) -> bool {
+    let output: [u8; 25] = [0; 25]
+    let code: [u8; 16] = [0; 16]
+    early !files.exact("peer.tag", &var code) => false
+    early !open(frame, &code, &var output) || &output != plain => false
+    code[0] = code[0] ^ 1
+    const refused = !open(frame, &code, &var output)
+    const blank: [u8; 25] = [0; 25]
+    refused && &output == &blank
+}
+
+fn cipher(kind: u8, material: packet.Input, plain: &[u8]) -> bool {
+    let output: [u8; 25] = [0; 25]
+    let code: [u8; 16] = [0; 16]
+    let peer: [u8; 25] = [0; 25]
+    early !seal(Frame { material, data: plain, kind }, &var output, &var code) => false
+    early !files.save("local.body", &output) || !files.save("local.tag", &code) => false
+    early !files.exact("peer.body", &var peer) => false
+    match(Frame { material, data: &peer, kind }, plain)
+}
+
+pub fn test(kind: u8) -> bool {
+    let raw: [u8; 32] = [0; 32]
+    let nonce: [u8; 12] = [0; 12]
+    const width: usize = pick(kind == 2, 16, 32)
+    early !files.exact("key", &var raw[..width]) || !files.exact("nonce", &var nonce) => false
+    const extra: [u8; 4] = [0, 42, 125, 255]
+    const plain: [u8; 25] = [115, 101, 97, 116, 114, 105, 97, 108, 32, 112, 117, 98, 108, 105, 115, 104, 101, 100, 32, 99, 114, 121, 112, 116, 111]
+    cipher(kind, packet.Input { key: &raw[..width], nonce: &nonce, aad: &extra }, &plain)
+}

@@ -1,0 +1,35 @@
+import process
+
+fn digits(value: u64, output: &var [u8], start: usize) -> usize {
+    const radix: u64 = 10
+    const digit: u8 = 48
+    let power: u64 = 1
+    let at = start
+    for step in 0..20 {
+        early value / power < radix => break
+        power = power * radix
+    }
+    for step in 0..20 {
+        output[at] = digit + ((value / power) % radix).as<u8>()
+        at += 1
+        power = power / radix
+        early power == 0 => break
+    }
+    at
+}
+
+fn send(raw: &[u8]) -> bool {
+    switch process.write(1, raw) {
+        Result.ok(size) => size == raw.len()
+        Result.err(fault) => false
+    }
+}
+
+pub fn note(word: Text, value: u64) -> bool {
+    let raw: [u8; 64] = [0; 64]
+    const start = word.write(&var raw, 0)
+    raw[start] = 32
+    const end = digits(value, &var raw, start + 1)
+    raw[end] = 10
+    send(&raw[..end + 1])
+}

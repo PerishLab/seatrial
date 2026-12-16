@@ -1,2 +1,0 @@
-timeout = 120
-command = ["sh", "-eu", "case.sh", "linger", "lite", "pg"]

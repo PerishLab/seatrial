@@ -6,31 +6,21 @@ use super::select;
 fn catalog() {
     let suites = select(Path::new("../../scenes"), &[]).unwrap();
     assert_eq!(suites.len(), 2);
-    assert_eq!(suites[0].scenes.len(), 28);
-    let instances = suites[0]
-        .scenes
-        .iter()
-        .map(|scene| {
-            scene
-                .manifest
-                .command
-                .iter()
-                .filter(|arg| matches!(arg.as_str(), "lite" | "pg"))
-                .count()
-        })
-        .sum::<usize>();
-    assert_eq!(instances, 48);
-    assert_eq!(suites[0].setup.products, ["keel"]);
-    assert_eq!(suites[0].setup.prepare, ["sh", "-eu", "prepare.sh"]);
+    assert_eq!(suites[0].scenes.len(), 4);
+    assert!(suites[0].control.is_none());
+    for scene in &suites[0].scenes {
+        assert!(scene.manifest.default);
+        assert_eq!(scene.manifest.products, ["simplex"]);
+    }
 }
 
 #[test]
 fn exact() {
     let root = Path::new("../../scenes");
-    let suites = select(root, &["health".into()]).unwrap();
+    let suites = select(root, &["simplex-keel".into()]).unwrap();
     assert_eq!(suites[0].scenes.len(), 1);
-    assert_eq!(suites[0].scenes[0].name, "health");
-    assert!(select(root, &["keel/core/health".into()]).is_err());
+    assert_eq!(suites[0].scenes[0].name, "simplex-keel");
+    assert!(select(root, &["simplex/keel".into()]).is_err());
     assert!(select(root, &["writer".into()]).is_err());
     let writer = select(Path::new("../../scenes/plumb"), &["writer".into()]).unwrap();
     assert_eq!(writer[0].scenes[0].name, "writer");
@@ -67,9 +57,9 @@ fn writer() {
 #[test]
 fn catalogues() {
     let whole = select(Path::new("../../scenes"), &[]).unwrap();
-    let keel = select(Path::new("../../scenes/keel"), &[]).unwrap();
-    assert_eq!(whole[0].source, keel[0].source);
-    assert!(whole[0].setup == keel[0].setup);
+    let simplex = select(Path::new("../../scenes/simplex"), &[]).unwrap();
+    assert_eq!(whole[0].source, simplex[0].source);
+    assert!(whole[0].setup == simplex[0].setup);
     let names = |suite: &super::Suite| {
         suite
             .scenes
@@ -77,14 +67,9 @@ fn catalogues() {
             .map(|scene| scene.name.clone())
             .collect::<Vec<_>>()
     };
-    assert_eq!(names(&whole[0]), names(&keel[0]));
-    assert_eq!(
-        whole[0].control.as_ref().unwrap().bytes,
-        keel[0].control.as_ref().unwrap().bytes
-    );
-    let native = select(Path::new("../../scenes/keel/native"), &[]).unwrap();
-    assert_eq!(names(&native[0]), ["health-lite", "again-lite"]);
-    assert!(native[0].setup.prepare.is_empty());
+    assert_eq!(names(&whole[0]), names(&simplex[0]));
+    assert!(simplex[0].control.is_none());
+    assert!(select(Path::new("../../scenes"), &["health".into()]).is_err());
     let concord = select(Path::new("../../scenes/concord"), &[]).unwrap();
     assert_eq!(names(&concord[0]), ["context", "release", "project"]);
     assert!(concord[0].control.is_none());
@@ -227,11 +212,37 @@ fn observation() {
 }
 
 #[test]
+fn simplex() {
+    use plumb::semantics::subjects::{Role, Subjects};
+    let root = Path::new("../../scenes/simplex");
+    let suites = select(root, &[]).unwrap();
+    let names: Vec<_> = suites[0]
+        .scenes
+        .iter()
+        .map(|scene| scene.name.clone())
+        .collect();
+    assert_eq!(names.len(), 4);
+    let subjects = Subjects::parse(&std::fs::read(root.join("subjects.json")).unwrap()).unwrap();
+    let mut paths = std::collections::BTreeSet::new();
+    for case in &subjects.cases {
+        let name = case.id.strip_prefix("simplex-").unwrap();
+        assert_eq!(case.role, Role::Normative);
+        assert_eq!(case.subjects, [name]);
+        assert_eq!(subjects.coverage(name).unwrap().len(), 1);
+        for path in &case.evidence {
+            assert!(root.join(path).is_file(), "missing evidence: {path}");
+            paths.insert(path.clone());
+        }
+    }
+    subjects
+        .bind(&names, &paths.into_iter().collect::<Vec<_>>())
+        .unwrap();
+}
+
+#[test]
 fn release() {
     let root = Path::new("../../scenes").canonicalize().unwrap();
     let required = [
-        "adopt",
-        "again",
         "bagua-config",
         "bagua-display",
         "bagua-entry",
@@ -244,44 +255,22 @@ fn release() {
         "bagua-mouse",
         "bagua-observation",
         "bagua-workspace",
-        "batch",
-        "blank",
         "cache-lifecycle",
         "cache-run",
-        "cascade",
-        "cling",
-        "closed",
         "context",
-        "dangle",
         "dynet-alias",
         "dynet-udp",
         "ensign-actual",
         "ensign-claims",
-        "foreign",
-        "ghost",
-        "health",
-        "kin",
-        "lapse",
-        "lease",
-        "linger",
         "lock-joint",
         "lock-required",
-        "orphan",
-        "outage",
-        "outlive",
-        "portable",
-        "pulse",
         "radicula-redis",
         "release",
-        "restart",
-        "revived",
-        "rival",
-        "scoped",
         "seatrial-placement",
-        "spare",
-        "sudo",
-        "unique",
-        "vetoed",
+        "simplex-enigma",
+        "simplex-keel",
+        "simplex-wangluo",
+        "simplex-wenzi",
         "writer",
     ]
     .map(str::to_owned);

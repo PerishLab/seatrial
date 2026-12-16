@@ -1,9 +1,8 @@
 # Seatrial
 
-Seatrial puts PerishLab's executables through a sea trial: the whole vessel
-run in real water and judged only by how it behaves. Its cases are
-black-box. They drive released executables through their public interfaces,
-over real services, and never link a product crate.
+Seatrial checks released PerishLab programs through their public interfaces.
+Independent consumers also exercise published library APIs. The generic
+runner remains independent of product code.
 
 Every run is one lane. It gets a fresh namespace, and its network and volumes
 are labelled with `perish.owner` and `perish.lane`. No host port is
@@ -29,22 +28,20 @@ The host needs no Rust toolchain for the portable writer bundle.
 For scene development, select an explicit local root:
 
 ```sh
-cargo run --release -- run --scenes scenes --case sudo --case restart
+cargo run --release -- run --scenes scenes --case simplex-wangluo
 cargo run --release -- run --scenes scenes/plumb --case writer
 ```
 
 The CLI lives in `crates/cli`; `crates/lib` supplies scene-independent
-execution, artifact verification, file snapshots and lane management. Keel's
-black-box driver lives under `scenes/keel/src`, compiled as the separate
-`seatrial-keel` auxiliary executable. Product-specific code stays in scenes.
+execution, artifact verification, file snapshots and lane management.
+Product-specific programs stay in scenes.
 
 `scenes/plumb/writer/writer.toml` declares the exact case ID `writer`.
 A scene command runs on the host from a fresh snapshot of its declared material
 root; adjacent scripts may drive Docker and other tools directly. `--scenes`
 selects a local catalogue root, and `--case` selects exact declared IDs.
-With `--scenes scenes` and no `--case`, the explicit catalogue selects the same
-28 Keel cases and 48 storage instances. Optional suites use their own catalogue
-roots; qualified paths and basenames are not aliases in these mappings.
+The aggregate defaults select the four Simplex cases and twelve Bagua cases.
+Optional suites have independent roots. Selection uses exact case IDs.
 
 ```toml
 products = ["plumb"]
@@ -87,10 +84,9 @@ runseal :liberte sh crates/cli/consign-scene.sh v0.6.3
 The command stages only the marker's tracked Scene materials and installs
 `scenes/release.toml` as the publication root's `bundle.toml`. Before it
 dispatches to Wharf, it runs the same selector used by `seatrial run` against
-the release index and requires every established stable ID from the
-digest-verified v0.6.1 and v0.6.2 catalogues. That set includes Plumb's
-`writer`, `cache-lifecycle` and `cache-run` and Seatrial's
-`seatrial-placement`. Review changes to the stable ID set explicitly.
+the release index and checks the stable IDs in the release selection test.
+The four Simplex consumers replace the retired Keel cases in that index.
+Review changes to the stable ID set explicitly.
 
 After Wharf settles, verify the exact marker's Depot version standing and
 compare it to the stable channel pointer. Verify the generation manifest and
@@ -169,7 +165,7 @@ and direct callers. Historical pass/v1 credentials keep their whole-generation
 meaning; no target product binary needs republishing merely to move Scene files.
 
 The release declaration ships only the generic Linux `seatrial` executable.
-The auxiliary product drivers remain development inputs during migration.
+The Dynet wire fixture remains a development input during migration.
 Runner distribution and Depot consumption are tracked in
 [the independent writer pilot](https://github.com/PerishLab/seatrial/issues/32).
 
@@ -178,24 +174,15 @@ command, its command timeout and shared `products`. In format2, case manifests
 own default selection; a setup control's `default` field does not select cases.
 The runner prepares every selected group before starting its cases concurrently, using
 one lane and one verified product resolution per invocation. There is no
-nested inheritance or business-step language. Keel's suite shares one Postgres
-service while each case owns its database and SQLite volume. Each case TOML
-explicitly passes `lite`, `pg` or both to its scene driver, preserving the 48
-independent instance verdicts. An excluded broken case uses `default = false`
-and its `bug` reference; it remains explicitly selectable.
+nested inheritance or business-step language. An excluded broken case uses
+`default = false` and its `bug` reference and remains explicitly selectable.
 
 `SEATRIAL_SOURCE` names the original group directory; `SEATRIAL_SCENE` is its
 snapshot and `SEATRIAL_WORK` its writable run directory. Configured images are
 available as `SEATRIAL_IMAGE_<NAME>`, verified products additionally provide
 `SEATRIAL_BINARY_<PRODUCT>` and `SEATRIAL_VERSION_<PRODUCT>`. Source changes
-during preparation are refused. Keel's prepare script builds its auxiliary
-binary once through the repository's cached, locked offline Cargo target,
-copies it into the run directory and prints its SHA-256. This source-only
-runner therefore needs the Rust/Cargo toolchain as well as Docker; build time
-is part of the invocation's overall cost. Existing Rust assertions, recovery
-loops and race barriers remain in the scene program and use public product
-interfaces. Guard compiles this auxiliary target and tests the runner without
-running the Docker suite.
+during preparation are refused. Guard tests runner source without running
+the Docker suite.
 
 `--report <NEW_FILE>` reserves a new file with owner-only permissions and writes
 one JSON `seatrial.run/v1` report at completion, including preparation failures.
@@ -224,101 +211,53 @@ back remaining resources. Cleanup failure retains the working directory for
 inspection. An uncatchable SIGKILL cannot run teardown. Scene commands are
 trusted repository programs using the host's ordinary tools, not a sandbox.
 
-`seatrial.toml` names what a run trials. Keel is followed by channel: each
-run resolves Keel's current stable from its release authority's stable
-pointer, the one `manage.sh` reads, and prints the version, commit, CLI
-archive digest and image digest it actually ran. The Postgres, probe and
-SQLite tool images are third-party and stay pinned by exact tag.
+## Simplex public library cases
 
-Every Keel case serves the one model in `scenes/keel/model.json`, a canonical
-manifest written by Keel.
+Run the four default cases together with a fresh report path.
 
-## Cases
+```sh
+cargo run --release -- run --scenes scenes/simplex --report simplex.json >simplex.log 2>&1
+```
 
-Each Keel case runs on SQLite and on Postgres, with a fresh store and its own
-`keel-api` container:
+The Linux host needs Docker, Python 3.11+ with cryptography, curl, OpenSSL 3,
+GNU tar and gzip. The runner resolves Simplex through its stable channel.
+Each case downloads the exact scope/name/version/channel in
+`scenes/simplex/parcels.toml` from `https://simplex.perish.uk`. It verifies
+both SHA-256 digests, checks the seal against the source and follows the
+published dependencies recursively. Each case builds a thin `.sx` consumer
+in a private workspace and store. No test binary enters a production library.
 
-- `again`: bootstrap seals. Retrying with the same model reports `already sealed`
-  without writing a second custody file. A different valid model is refused,
-  and both attempts preserve the original custody file.
-- `health`: `keel-api` serves `/health`.
-- `sudo`: a sudo write reads back, an anonymous write is refused and a forged
-  sudo is 401.
-- `restart`: a written row reads back after `keel-api` restarts over the same
-  estate.
-- `unique`: a second row with the same unique value is a 409.
+- `simplex-wenzi` exchanges nested ustar/gzip files with GNU tools in both
+  directions and checks paths, modes, binary data and traversal refusal.
+- `simplex-enigma` checks ephemeral X25519, Ed25519, HKDF and HMAC against
+  OpenSSL. Enigma 0.2.0 exposes P-256 verification, so OpenSSL signs that
+  specimen. Python cryptography checks both directions of ChaCha20-Poly1305
+  and AES-GCM with associated data and a negative tag test.
+- `simplex-wangluo` uses lane-only TLS 1.3 and DNS peers. It checks SAN and
+  trust failures, REST, resolver failover, truncated UDP to TCP, signed S3
+  conditional writes, SSE events and deadlines. Only its probe container
+  uses `seccomp=unconfined` for Simplex io_uring. No host port is published.
+- `simplex-keel` repeatedly kills a transaction writer with SIGKILL, reopens
+  the same files and verifies committed keys and values, alternating roots
+  and WAL replay. This checks process crashes, without simulating power loss.
 
-The parity cases prove that the two adapters behave the same
-(PerishLab/seatrial#5):
+Keep the log with the run/v1 report. The report records lane, products,
+case verdicts and cleanup. Each case emits a JSON line to stdout with the
+lane, compiler, parcel digests, API, ABI and probe identity. Wangluo includes
+timed observations for PerishLab/osistack retirement.
+Local `--scenes` runs provide development evidence. Formal Depot qualification
+is tracked in [#168](https://github.com/PerishLab/seatrial/issues/168).
+The former Postgres/SQLite service suite was retired in
+[#165](https://github.com/PerishLab/seatrial/issues/165). Historical Keel
+defect evidence remains in [#68](https://github.com/PerishLab/keel/issues/68),
+[#69](https://github.com/PerishLab/keel/issues/69) and
+[#73](https://github.com/PerishLab/keel/issues/73).
 
-- `portable`: create, read, list, edit, end, tie, tune and cut; a unique
-  conflict; a linked query and a count; a tied row refuses to end.
-- `scoped`: a scoped serial numbers entries per ledger.
-- `spare`: an optional field reads as absent or held.
-- `lease`: a lease in the past is refused, a leased row's expiry reads back
-  through `/-/keel/row`, and the row disappears when its lease ends.
-- `outlive`: an entry put under a leased ledger is refused, so no live entry
-  remains once the lease ends.
-- `linger`: a tie to a leased course is refused, so no live tie remains once
-  the lease ends.
-- `ghost`: a tie whose course has ended is gone from every query path, as
-  from `link`. The ended course is planted with the store's own tool, since
-  no API path leaves such a tie since Keel v0.20.2. Fixed in Keel v0.20.3,
-  PerishLab/keel#73.
-- `cascade`: ending a root ledger ends its entries.
-- `batch`: a batch with a failing deed commits nothing; a good one answers its
-  ids and keeps every deed.
-- `pulse`: put, set and end each leave a pulse row, read through
-  `/-/keel/pulse`.
-- `foreign`: a write through a second `keel-api` on the same estate
-  invalidates the first one's cached reads.
-- `revived`: after Postgres terminates the backend, reads recover within one
-  failed request and writes succeed. On SQLite the case proves only that
-  reads and writes continue.
-- `vetoed`: when the store rejects the pulse append, the write fails and
-  commits nothing. The rejection is planted with the store's own tool: a
-  `CHECK (false) NOT VALID` constraint through `psql`, and an aborting
-  trigger through `sqlite3`.
-- `blank`: a model whose unique scope is optional is refused at bootstrap,
-  so a key has no null part.
-- `closed`: a row carries no `created_at`, `updated_at` or `expires_at` on
-  create, read, list or query; `@seal` and `@pulse` answer 404 through list,
-  read, query and batch; `/-/keel` refuses anonymous callers.
+Phase 1 runs provide Issue evidence only.
 
-The store cases run on Postgres only:
+## Plumb writer
 
-- `outage`: while the store refuses connections, reads and `/health` answer
-  503 `store unavailable`; once it accepts them again, `/health` recovers and
-  the written row reads back.
-
-The race cases run on Postgres only, with two `keel-api` processes on one
-estate (PerishLab/seatrial#7). A third Postgres session holds the `@clock`
-`pulse` row, which every Keel write updates after its checks and its own
-write. The first request is sent, the second follows once the first is
-seen waiting, and the holder is terminated once both are waiting:
-
-- `rival`: two processes put the same unique value; one answers 409.
-- `lapse`: a leased row holds no unique value: a put of a leased row's value
-  is a 201, a put of a held value is a 409, and a put racing an edit of a
-  leased row to the same value both succeed (PerishLab/keel#68).
-- `dangle`: one process ends a course while the other ties a student to it;
-  no live tie to the ended course remains. Fixed in Keel v0.20.2,
-  PerishLab/keel#69.
-- `cling`: the same pair in the other order, the tie first and the end
-  second.
-- `orphan`: one process ends a ledger while the other puts an entry under it;
-  no live entry under the ended ledger remains. Fixed in Keel v0.20.2,
-  PerishLab/keel#69.
-- `adopt`: the same pair in the other order, the entry first and the end
-  second.
-- `kin`: one process puts a badge while the other edits another badge of
-  the same kind to its label; exactly one live badge holds the label, and
-  the loser answers 409 `field label taken`.
-
-In phase 1 a run gates nothing; its output is evidence on the Issues that
-use it.
-
-The opt-in `writer` case can run alone or beside selected Keel cases. It follows
+The opt-in `writer` case runs from the Plumb catalogue. It follows
 Plumb's configured channel, verifies the downloaded archive, and drives the
 released `plumb follow` CLI in the Images environment. Git repositories and
 the data home belong to a fresh lane volume. A controlled `gh` executable
@@ -360,7 +299,6 @@ denial without a false stop claim. It also drives encrypted file input, invalid
 payload masking and the client's received-generation floor through the public
 CLI. SQLite observation uses the configured pinned SQLite image against only
 this case's store. Lane teardown removes all stores, containers and namespace.
-
 
 ## Forwarded Dynet gateway
 
@@ -424,21 +362,7 @@ An image pinned by both exact tag and SHA-256 may reuse the matching local
 repository digest, which is printed explicitly. Mutable channel images still
 require a fresh pull. This does not substitute a different digest on failure.
 
-The portable Keel pilot at `scenes/keel/native` separates the SQLite instances of
-`health` and `again`. It uses the resolved published CLI and that release's OCI
-image, with no Cargo preparation. The image API version must equal the resolved
-CLI version. A product image without a tag follows that resolved release marker;
-an explicit tag or digest keeps its existing meaning. Reports record both the
-resolved reference and immutable runtime digest.
-
-The health case bootstraps custody, starts the API, reads custody, and
-independently requires anonymous `/health` HTTP 200 after readiness. The again
-case requires `already sealed` for the same model and refusal for a different
-valid model. It checks that the same-model retry writes no second custody
-file, both attempts preserve the original custody file, and status is `sealed`.
-Each gets a fresh volume. The Keel group and its PostgreSQL instances remain;
-the portable group is excluded from the aggregate catalogue defaults and selected through
-its own Depot bundle. The stable writer bundle is independent of this pilot.
+A product image without a tag follows its resolved release marker. An explicit tag or digest retains its meaning.
 
 ## Explicit peer images
 

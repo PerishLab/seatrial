@@ -1,0 +1,59 @@
+import keel.{place, shape}
+import keel.root.engine.kernel
+import keel.root.journal.segment
+import keel.space.disk.{file, store}
+
+const folder: [u8; 4] = [100, 97, 116, 97]
+
+fn layout() -> store.Spec {
+    const width = shape.compact
+    store.Spec {
+        data: shape.Shape { sector: shape.grain, page: width, span: width * 256 },
+        log: shape.Shape { sector: shape.grain, page: width, span: width * 192 },
+    }
+}
+
+fn plan(model: store.Spec) -> kernel.Plan {
+    const pages = (model.log.span / model.log.page).as<u64>()
+    const slots: usize = 4
+    const cache = (model.data.span / model.data.page) / 4
+    kernel.Plan { cache, room: 512, slots, stride: pages / slots.as<u64>(), auto: 0, quota: 0 }
+}
+
+pub fn disk() -> Result<store.Store, file.Status> {
+    store.open(&folder, layout())
+}
+
+fn start(target: &store.Store) -> Option<bool> {
+    const model = layout()
+    let data = place.open(model.data)?
+    let log = place.open(model.log)?
+    const mode = plan(model).format(&var data, &var log)
+    early mode != segment.Status.none.raw() => Option.none
+    Option.some(target.mirror(&data, &log) == file.Status.none)
+}
+
+fn format(target: store.Store) -> bool {
+    const status = start(&target)
+    const closed = target.close()
+    early closed != file.Status.none => false
+    switch status {
+        Option.some(ok) => ok
+        Option.none => false
+    }
+}
+
+pub fn create() -> bool {
+    switch store.mount(&folder, layout()) {
+        Result.ok(target) => format(target)
+        Result.err(code) => false
+    }
+}
+
+pub fn open(target: &store.Store, report: &var kernel.Boot) -> Option<kernel.Engine> {
+    const model = layout()
+    let data = place.open(model.data)?
+    let journal = place.open(model.log)?
+    early target.pull(&var data, &var journal) != file.Status.none => Option.none
+    plan(model).open(report, data, journal)
+}

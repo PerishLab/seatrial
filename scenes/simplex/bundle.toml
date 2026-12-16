@@ -1,0 +1,28 @@
+format = 2
+
+[[groups]]
+id = "simplex"
+root = "."
+setup = []
+binding = "generation"
+profile = "host/v1"
+
+[[cases]]
+id = "simplex-wenzi"
+manifest = "wenzi/case.toml"
+group = "simplex"
+
+[[cases]]
+id = "simplex-enigma"
+manifest = "enigma/case.toml"
+group = "simplex"
+
+[[cases]]
+id = "simplex-wangluo"
+manifest = "wangluo/case.toml"
+group = "simplex"
+
+[[cases]]
+id = "simplex-keel"
+manifest = "keel/case.toml"
+group = "simplex"

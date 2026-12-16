@@ -1,0 +1,5 @@
+import driver.entry
+
+pub fn main() -> i64 {
+    entry.enter()
+}
