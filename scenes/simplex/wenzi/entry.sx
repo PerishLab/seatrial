@@ -1,0 +1,87 @@
+import driver.files
+import process
+import wenzi.archive.{pack, unpack}
+import wenzi.deflate.{check, deflate, inflate}
+import wenzi.order
+
+fn make(output: &var [u8]) -> Option<usize> {
+    const first = pack.Entry { path: pack.Span { start: 0, end: 5 }, data: pack.Span { start: 0, end: 6 }, execute: false }
+    const second = pack.Entry { path: pack.Span { start: 5, end: 15 }, data: pack.Span { start: 6, end: 10 }, execute: true }
+    const entries = [first, second]
+    const data: [u8; 10] = [104, 101, 108, 108, 111, 10, 0, 255, 10, 0]
+    const paths: [u8; 15] = [104, 101, 108, 108, 111, 105, 110, 115, 105, 100, 101, 47, 98, 105, 110]
+    const source = pack.Source { paths: &paths, data: &data, entries: &entries }
+    let slot = order.Slot { bytes: output, at: 0 }
+    early !pack.pack(&source, &var slot) => Option.none
+    Option.some(slot.at)
+}
+
+fn send() -> Option<bool> {
+    let archive: [u8; 4096] = [0; 4096]
+    let output: [u8; 8192] = [0; 8192]
+    const size = make(&var archive)?
+    const header: [u8; 10] = [31, 139, 8, 0, 0, 0, 0, 0, 0, 3]
+    for index in 0..10 {
+        output[index] = header[index]
+    }
+    const plain = deflate.compress(&archive[..size], &var output[10..])?
+    let slot = order.Slot { bytes: &var output, at: plain + 10 }
+    early !order.store(&var slot, 4, check.crc(&archive[..size]).into<u64>()) => Option.none
+    early !order.store(&var slot, 4, size.as<u64>()) => Option.none
+    Option.some(files.save("local.tar.gz", &slot.bytes[..slot.at]))
+}
+
+fn test(source: &[u8]) -> Option<bool> {
+    let records = [unpack.blank(); 2]
+    let names: [u8; 64] = [0; 64]
+    const archive = unpack.unpack(source, &var records, &var names)
+    early !archive.valid() || archive.count() != 2 => Option.none
+    early archive.path(0) != "hello" || archive.path(1) != "inside/bin" => Option.none
+    early archive.mode(0)? != 420 || archive.mode(1)? != 493 => Option.none
+    early !files.save("first", archive.data(0)) => Option.none
+    Option.some(files.save("second", archive.data(1)))
+}
+
+fn receive() -> Option<bool> {
+    let input: [u8; 4096] = [0; 4096]
+    let output: [u8; 16384] = [0; 16384]
+    const size = files.load("peer.tar.gz", &var input)?
+    early size < 18 || input[2] != 8 || input[3] != 0 => Option.none
+    const end = size - 8
+    const written = inflate.decompress(&input[10..end], &var output, 16384)?
+    const stamp = order.little(order.Cursor { bytes: &input, at: end }, 4)?
+    const width = order.little(order.Cursor { bytes: &input, at: end + 4 }, 4)?
+    early stamp != check.crc(&output[..written]).into<u64>() || width != written.as<u64>() => Option.none
+    early !test(&output[..written])? => Option.none
+    const bad = files.load("invalid.tar", &var output)?
+    Option.some(reject(&output[..bad]))
+}
+
+fn reject(source: &[u8]) -> bool {
+    let records = [unpack.blank(); 2]
+    let names: [u8; 64] = [0; 64]
+    const archive = unpack.unpack(source, &var records, &var names)
+    !archive.valid()
+}
+
+fn verdict(status: Option<bool>) -> i64 {
+    switch status {
+        Option.some(ok) => pick(ok, 0, 1)
+        Option.none => 1
+    }
+}
+
+pub fn run() -> i64 {
+    let word: [u8; 16] = [0; 16]
+    const size = switch process.argument(1, &var word) {
+        Result.ok(found) => switch found {
+            Option.some(size) => size
+            Option.none => 0
+        }
+        Result.err(fault) => 0
+    }
+    const name = &word[..size]
+    early name == "pack" => verdict(send())
+    early name == "unpack" => verdict(receive())
+    1
+}

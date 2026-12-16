@@ -1,0 +1,19 @@
+[wenzi]
+version = "0.1.1"
+seal = "94e2a004dc1edee1065c5bf83deb020cd3e79c7a558c0366b0737ae9e57cdf2c"
+source = "e420955de35df4388d8743ffd4181cf8d99947ca16e102159faff2172e3387bb"
+
+[enigma]
+version = "0.2.0"
+seal = "ac828c27277d29a5a39a842044aea7dad698fdefec5c52ccf4c36288951d4e6b"
+source = "3d88c00929d56a8d6dc7af3a5718f6496d5a4fc9c2cb3e46190fb67eae2c7df3"
+
+[wangluo]
+version = "0.3.0"
+seal = "67b67528f5538c0eedb282971b313991bae085abf49a632cf20cd5ca1b5898a6"
+source = "57731650336ac5196490cde0ee7a0724ddbb1c6d83872562b808e9d2fb76d0a5"
+
+[keel]
+version = "0.34.0"
+seal = "babc5a6b8d129b9002b39fadf2434041ccb5841efcc76fee3dd02358f32e323a"
+source = "423bc6bb5f30d6c452dc28543919aae252fbe2e4449e5cc1ad71a7955cbfdd39"

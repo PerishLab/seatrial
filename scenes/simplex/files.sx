@@ -1,0 +1,52 @@
+import fs
+
+fn close(file: fs.File) -> bool {
+    switch fs.close(file) {
+        Result.ok(size) => true
+        Result.err(fault) => false
+    }
+}
+
+fn read(file: fs.File, output: &var [u8]) -> Option<usize> {
+    const result = fs.read(&file, 0, output)
+    early !close(file) => Option.none
+    switch result {
+        Result.ok(size) => Option.some(size)
+        Result.err(fault) => Option.none
+    }
+}
+
+pub fn load(path: Text, output: &var [u8]) -> Option<usize> {
+    let name: [u8; 64] = [0; 64]
+    const size = path.write(&var name, 0)
+    switch fs.open(&name[..size], fs.Access.read) {
+        Result.ok(file) => read(file, output)
+        Result.err(fault) => Option.none
+    }
+}
+
+fn write(file: fs.File, source: &[u8]) -> bool {
+    const result = fs.write(&file, 0, source)
+    early !close(file) => false
+    switch result {
+        Result.ok(size) => size == source.len()
+        Result.err(fault) => false
+    }
+}
+
+pub fn save(path: Text, source: &[u8]) -> bool {
+    let name: [u8; 64] = [0; 64]
+    const size = path.write(&var name, 0)
+    switch fs.open(&name[..size], fs.Access.create) {
+        Result.ok(file) => write(file, source)
+        Result.err(fault) => false
+    }
+}
+
+pub fn exact(path: Text, output: &var [u8]) -> bool {
+    const width = output.len()
+    switch load(path, output) {
+        Option.some(size) => size == width
+        Option.none => false
+    }
+}

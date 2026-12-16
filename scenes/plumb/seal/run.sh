@@ -16,12 +16,6 @@ SEAL_SOURCE to the absolute path of the specimen. For example, run
     export SEAL_WHARF="$out/wharf.tar"
     git -C "$WHARF_ROOT" archive "$WHARF_REV" scripts lib resources >"$SEAL_WHARF"
     sed '/^\[plumb\]/,/^$/s/channel = "rc"/channel = "stable"/' seatrial.toml >"$out/pins.toml"
-    cat >>"$out/pins.toml" <<'PINS'
-
-[simplex]
-channel = "stable"
-authority = "https://releases.simplex.perish.uk"
-PINS
     seatrial run --pins "$out/pins.toml" --scenes scenes/plumb \
       --case plumb-seal --report "$out/run.json" >"$out/case.log" 2>&1
 

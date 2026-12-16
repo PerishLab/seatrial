@@ -1,0 +1,67 @@
+import enigma.curve.{edwards, exchange}
+import enigma.entropy
+import enigma.verify.signature
+import driver.files
+
+fn fill(bytes: &var [u8]) -> bool {
+    switch entropy.fill(bytes) {
+        Result.ok(count) => count == bytes.len()
+        Result.err(fault) => false
+    }
+}
+
+pub fn keys() -> bool {
+    let first: [u8; 32] = [0; 32]
+    let second: [u8; 32] = [0; 32]
+    let output: [u8; 32] = [0; 32]
+    early !fill(&var first) || !fill(&var second) => false
+    exchange.public(&first, &var output)
+    early !files.save("exchange.secret", &first) || !files.save("exchange.public", &output) => false
+    edwards.public(&second, &var output)
+    files.save("sign.secret", &second) && files.save("sign.public", &output)
+}
+
+pub fn derive() -> bool {
+    let secret: [u8; 32] = [0; 32]
+    let peer: [u8; 32] = [0; 32]
+    let output: [u8; 32] = [0; 32]
+    early !files.exact("exchange.secret", &var secret) => false
+    early !files.exact("peer.exchange", &var peer) => false
+    exchange.agree(&secret, &peer, &var output) && files.save("shared", &output)
+}
+
+pub fn sign() -> bool {
+    let secret: [u8; 32] = [0; 32]
+    let output: [u8; 64] = [0; 64]
+    early !files.exact("sign.secret", &var secret) => false
+    let message: [u8; 25] = [0; 25]
+    const size = "seatrial published crypto".write(&var message, 0)
+    edwards.sign(&secret, &message[..size], &var output)
+    files.save("sign.code", &output)
+}
+
+fn verify() -> bool {
+    let key: [u8; 32] = [0; 32]
+    let code: [u8; 64] = [0; 64]
+    early !files.exact("peer.sign", &var key) || !files.exact("peer.code", &var code) => false
+    let message: [u8; 25] = [0; 25]
+    const size = "seatrial published crypto".write(&var message, 0)
+    const ok = edwards.verify(&key, &message[..size], &code)
+    message[0] = message[0] ^ 1
+    ok && !edwards.verify(&key, &message[..size], &code)
+}
+
+fn prime() -> bool {
+    let key: [u8; 65] = [0; 65]
+    let code: [u8; 64] = [0; 64]
+    early !files.exact("prime.public", &var key) || !files.exact("prime.code", &var code) => false
+    let message: [u8; 25] = [0; 25]
+    const size = "seatrial published crypto".write(&var message, 0)
+    const ok = signature.verify(&key, &message[..size], &code)
+    message[0] = message[0] ^ 1
+    ok && !signature.verify(&key, &message[..size], &code)
+}
+
+pub fn check() -> bool {
+    verify() && prime()
+}

@@ -24,9 +24,5 @@ name = "seatrial"
 path = "src/main.rs"
 
 [[bin]]
-name = "seatrial-keel"
-path = "../../scenes/keel/src/main.rs"
-
-[[bin]]
 name = "seatrial-dynet"
 path = "../../scenes/dynet/wire/main.rs"

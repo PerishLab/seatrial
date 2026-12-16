@@ -1,0 +1,53 @@
+import wangluo.client.{object, port}
+import wangluo.edge.{meter, session, store}
+import wangluo.object.{mark, order}
+import wangluo.wire.code
+
+view Trade {
+    link: session.Link
+    action: u8
+    body: &[u8]
+}
+
+const folder: [u8; 5] = [116, 114, 105, 97, 108]
+const key: [u8; 4] = [99, 97, 115, 101]
+const access: [u8; 5] = [84, 82, 73, 65, 76]
+const secret: [u8; 7] = [102, 105, 120, 116, 117, 114, 101]
+const region: [u8; 9] = [117, 115, 45, 101, 97, 115, 116, 45, 49]
+const token: [u8; 0] = []
+
+fn send(trade: Trade, live: &var session.Session, output: &var [u8]) -> Option<object.Answer> {
+    let clock = meter.Meter.open()
+    let time: [u8; 32] = [0; 32]
+    const size = port.clock(&var clock, &var time)?
+    const empty: [u8; 0] = []
+    const spans: [code.Span; 0] = []
+    const table = code.Table { data: &empty, spans: &spans }
+    const target = mark.Target { endpoint: trade.link.host, bucket: &folder, key: &key, style: mark.Style.path.raw() }
+    const plan = order.Order { action: trade.action, target, query: table, headers: table, body: trade.body, time: &time[..size] }
+    const grant = mark.Credential { access: &access, secret: &secret, region: &region, token: &token }
+    const task = object.Task { grant, plan, due: trade.link.due }
+    let core = object.Store.create()
+    Option.some((store.Store { store: &var core }).run(live, task, output))
+}
+
+fn exercise(link: session.Link, live: &var session.Session) -> Option<bool> {
+    const bytes: [u8; 5] = [111, 98, 106, 101, 99]
+    const changed: [u8; 4] = [108, 111, 115, 116]
+    const empty: [u8; 0] = []
+    let output: [u8; 64] = [0; 64]
+    const action = mark.Action.create.raw()
+    const first = send(Trade { link, action, body: &bytes }, live, &var output)?
+    early first.class != mark.Class.good.raw() || first.status != 200 => Option.none
+    const again = send(Trade { link, action, body: &changed }, live, &var output)?
+    early again.class != mark.Class.exists.raw() || again.status != 412 => Option.none
+    const read = send(Trade { link, action: mark.Action.read.raw(), body: &empty }, live, &var output)?
+    Option.some(read.class == mark.Class.good.raw() && read.status == 200 && &output[..read.length] == &bytes)
+}
+
+pub fn check(live: &var session.Session, link: session.Link) -> bool {
+    switch exercise(link, live) {
+        Option.some(ok) => ok
+        Option.none => false
+    }
+}

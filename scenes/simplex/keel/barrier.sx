@@ -1,0 +1,76 @@
+import keel.root.engine.{fold, kernel}
+import keel.root.journal.segment
+import keel.space.disk.{file, store}
+import driver.trace
+
+view Span {
+    start: usize
+    end: usize
+    data: &[u8]
+}
+
+fn patch(span: Span, device: &file.Device) -> bool {
+    const step = device.form.page
+    const zero: u8 = 0
+    let raw = List.filled(step, zero)
+    for page in span.start..span.end {
+        early device.load(page.as<u64>(), &var raw) != file.Status.none => false
+        const at = page * step
+        const source = &span.data[at..at + step]
+        early &raw == source => continue
+        early device.save(page.as<u64>(), source) != file.Status.none => false
+    }
+    device.sync() == file.Status.none
+}
+
+fn data(device: &file.Device, source: &[u8], mark: u64) -> bool {
+    const end = device.form.span / device.form.page
+    const area = Span { start: 2, end, data: source }
+    trace.note("DATA", mark) && patch(area, device)
+}
+
+fn fence(engine: &var kernel.Engine, device: &file.Device) -> bool {
+    early engine.fence() != segment.Status.none.raw() => false
+    early !data(device, &engine.store.disk.base, engine.water().lsn) => false
+    early engine.seal() != segment.Status.none.raw() => false
+    const root = engine.check()
+    const page = (root.epoch % 2).as<usize>()
+    const head = Span { start: page, end: page + 1, data: &engine.store.disk.base }
+    trace.note("ROOT", root.lsn) && patch(head, device)
+}
+
+fn retire(device: &file.Device, source: &[u8], anchor: u64, mark: u64) -> bool {
+    early !trace.note("ROTATE", mark) => false
+    const end = device.form.span / device.form.page
+    const start = anchor.as<usize>()
+    early !patch(Span { start, end: start + 1, data: source }, device) => false
+    patch(Span { start: 0, end, data: source }, device)
+}
+
+pub fn checkpoint(engine: &var kernel.Engine, disk: &store.Store) -> bool {
+    early engine.begin() != segment.Status.none.raw() => false
+    early !fence(engine, &disk.data) => false
+    early engine.fold.phase == fold.Phase.ready.raw() && !fence(engine, &disk.data) => false
+    early engine.fold.phase != fold.Phase.idle.raw() => false
+    const turn = engine.rotate()
+    early turn.status != segment.Status.none.raw() => false
+    retire(&disk.log, &engine.log.base, turn.head.anchor, engine.check().lsn)
+}
+
+fn flush(span: Span, device: &file.Device, mark: u64) -> bool {
+    const step = device.form.sector
+    for at in span.start / step..span.end / step {
+        const offset = at * step
+        early device.write(offset, &span.data[offset..offset + step]) != file.Status.none => false
+        early device.sync() != file.Status.none => false
+        early offset == span.start && !trace.note("WRITE", mark) => false
+    }
+    true
+}
+
+pub fn commit(start: u64, mark: u64, engine: &kernel.Engine, device: &file.Device) -> bool {
+    const width = device.form.page
+    const cursor = engine.track.deck.cursor
+    early cursor <= start => false
+    flush(Span { start: start.as<usize>() * width, end: cursor.as<usize>() * width, data: &engine.log.base }, device, mark)
+}

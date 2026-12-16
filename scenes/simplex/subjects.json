@@ -1,0 +1,133 @@
+{
+  "schema": "plumb.release.subjects/v1",
+  "product": "seatrial",
+  "cases": [
+    {
+      "id": "simplex-wenzi",
+      "role": "normative",
+      "subjects": [
+        "wenzi"
+      ],
+      "fixtures": [],
+      "preparation": [
+        "simplex"
+      ],
+      "conditions": [
+        {
+          "platform": "linux-x86_64",
+          "backend": "ustar-deflate"
+        }
+      ],
+      "evidence": [
+        "bundle.toml",
+        "files.sx",
+        "parcels.toml",
+        "run.py",
+        "run.sh",
+        "wenzi/case.toml",
+        "wenzi/entry.sx",
+        "wenzi/main.sx",
+        "wenzi/trial.py"
+      ]
+    },
+    {
+      "id": "simplex-enigma",
+      "role": "normative",
+      "subjects": [
+        "enigma"
+      ],
+      "fixtures": [],
+      "preparation": [
+        "simplex"
+      ],
+      "conditions": [
+        {
+          "platform": "linux-x86_64",
+          "backend": "openssl"
+        }
+      ],
+      "evidence": [
+        "bundle.toml",
+        "enigma/case.toml",
+        "enigma/curve.sx",
+        "enigma/entry.sx",
+        "enigma/expand.sx",
+        "enigma/main.sx",
+        "enigma/packet.sx",
+        "enigma/trial.py",
+        "files.sx",
+        "parcels.toml",
+        "run.py",
+        "run.sh"
+      ]
+    },
+    {
+      "id": "simplex-wangluo",
+      "role": "normative",
+      "subjects": [
+        "wangluo"
+      ],
+      "fixtures": [
+        "wenzi",
+        "enigma"
+      ],
+      "preparation": [
+        "simplex"
+      ],
+      "conditions": [
+        {
+          "platform": "linux-x86_64",
+          "backend": "tls"
+        }
+      ],
+      "evidence": [
+        "bundle.toml",
+        "files.sx",
+        "parcels.toml",
+        "run.py",
+        "run.sh",
+        "wangluo/case.toml",
+        "wangluo/dns.py",
+        "wangluo/entry.sx",
+        "wangluo/goods.sx",
+        "wangluo/main.sx",
+        "wangluo/peer.py",
+        "wangluo/signed.py",
+        "wangluo/silent.py",
+        "wangluo/trial.py",
+        "wangluo/web.sx"
+      ]
+    },
+    {
+      "id": "simplex-keel",
+      "role": "normative",
+      "subjects": [
+        "keel"
+      ],
+      "fixtures": [],
+      "preparation": [
+        "simplex"
+      ],
+      "conditions": [
+        {
+          "platform": "linux-x86_64",
+          "backend": "disk"
+        }
+      ],
+      "evidence": [
+        "bundle.toml",
+        "keel/barrier.sx",
+        "keel/case.toml",
+        "keel/drive.sx",
+        "keel/entry.sx",
+        "keel/main.sx",
+        "keel/mount.sx",
+        "keel/trace.sx",
+        "keel/trial.py",
+        "parcels.toml",
+        "run.py",
+        "run.sh"
+      ]
+    }
+  ]
+}

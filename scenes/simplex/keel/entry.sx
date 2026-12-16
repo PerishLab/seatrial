@@ -1,0 +1,44 @@
+import keel.root.engine.kernel
+import keel.space.disk.{file, store}
+import driver.{drive, mount, trace}
+import process
+
+fn command(name: &[u8], disk: &store.Store) -> Option<bool> {
+    let report = kernel.empty()
+    let engine = mount.open(disk, &var report)?
+    early name == "write" => Option.some(drive.write(&var engine, disk))
+    early name == "verify" => Option.some(drive.verify(report.meta.epoch, report.meta.lsn, &var engine))
+    Option.none
+}
+
+fn execute(name: &[u8], disk: store.Store) -> bool {
+    const status = command(name, &disk)
+    const closed = disk.close()
+    early closed != file.Status.none => false
+    switch status {
+        Option.some(ok) => ok
+        Option.none => false
+    }
+}
+
+fn dispatch(name: &[u8]) -> bool {
+    early name == "init" => mount.create()
+    switch mount.disk() {
+        Result.ok(disk) => execute(name, disk)
+        Result.err(code) => false
+    }
+}
+
+pub fn run() -> i64 {
+    let word: [u8; 16] = [0; 16]
+    const size = switch process.argument(1, &var word) {
+        Result.ok(found) => switch found {
+            Option.some(size) => size
+            Option.none => 0
+        }
+        Result.err(fault) => 0
+    }
+    early dispatch(&word[..size]) => 0
+    trace.note("FAIL", 0)
+    1
+}

@@ -1,0 +1,14 @@
+import driver.files
+import enigma.{derive, tag}
+
+pub fn check() -> bool {
+    let key: [u8; 32] = [0; 32]
+    let output: [u8; 48] = [0; 48]
+    early !files.exact("seed", &var key) => false
+    const salt: [u8; 4] = [115, 97, 108, 116]
+    const info: [u8; 4] = [105, 110, 102, 111]
+    const small = derive.Small.extract(&salt, &key)
+    early !small.expand(&info, &var output) => false
+    const signature = tag.Short.start(&key).sign(&info)
+    files.save("expanded", &output) && files.save("tag", &signature)
+}

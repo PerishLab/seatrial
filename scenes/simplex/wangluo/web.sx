@@ -1,0 +1,71 @@
+import wangluo.client.{port, rest, stream}
+import wangluo.edge.{client, meter, session}
+import wangluo.wire.{code, sse}
+
+pub fn channel(mode: &[u8]) -> u16 {
+    early mode == "wrong" => 8443
+    early mode == "unknown" => 9443
+    8080
+}
+
+pub fn reject(mode: &[u8]) -> bool {
+    mode == "wrong" || mode == "unknown"
+}
+
+const get: [u8; 3] = [71, 69, 84]
+const raw: [u8; 0] = []
+const spans: [code.Span; 0] = []
+
+fn request(path: &[u8], link: session.Link, due: u64) -> rest.Request {
+    rest.Request { method: &get, host: link.host, target: path, headers: code.Table { data: &raw, spans: &spans }, body: &raw, due }
+}
+
+pub fn exchange(link: session.Link, live: &var session.Session, mode: &[u8]) -> bool {
+    let text: [u8; 16] = [0; 16]
+    const slow = mode == "timeout"
+    const post = mode == "post"
+    const path = pick(slow, "/wait", pick(post, "/echo", "/health"))
+    const size = path.write(&var text, 0)
+    const due = switch meter.Meter.delay(250) {
+        Option.some(value) => value
+        Option.none => 0
+    }
+    const item = request(&text[..size], link, pick(slow, due, link.due))
+    const method: [u8; 4] = [80, 79, 83, 84]
+    const body: [u8; 7] = [119, 97, 110, 103, 108, 117, 111]
+    const echo = rest.Request { method: &method, host: link.host, target: &text[..size], headers: item.headers, body: &body, due: link.due }
+    let agent = rest.Agent.create()
+    let output: [u8; 64] = [0; 64]
+    const reply = (client.Agent { agent: &var agent }).exchange(live, pick(post, echo, item), &var output)
+    early slow => reply.error == port.Error.expired.raw()
+    reply.error == port.Error.none.raw() && reply.status == 200 && &output[..reply.length] == "wangluo"
+}
+
+fn feed(core: &var stream.Stream, live: &var session.Session, due: u64) -> bool {
+    const first = (client.Stream { feed: core }).next(live, due)
+    early first.error != port.Error.none.raw() || first.stage != sse.Stage.ready.raw() => false
+    let output: [u8; 32] = [0; 32]
+    const size = switch core.data(&var output) {
+        Option.some(value) => value
+        Option.none => 0
+    }
+    early &output[..size] != "first\nsecond" || first.done => false
+    const second = (client.Stream { feed: core }).next(live, due)
+    early second.error != port.Error.none.raw() || second.stage != sse.Stage.ready.raw() => false
+    const count = switch core.data(&var output) {
+        Option.some(value) => value
+        Option.none => 0
+    }
+    early &output[..count] != "third" || second.done => false
+    const last = (client.Stream { feed: core }).next(live, due)
+    last.error == port.Error.none.raw() && last.done
+}
+
+pub fn events(link: session.Link, live: &var session.Session) -> bool {
+    let path: [u8; 16] = [0; 16]
+    const size = "/events".write(&var path, 0)
+    let core = stream.Stream.create()
+    const first = (client.Stream { feed: &var core }).open(live, request(&path[..size], link, link.due))
+    early first.error != port.Error.none.raw() || first.status != 200 => false
+    feed(&var core, live, link.due)
+}
