@@ -215,27 +215,47 @@ fn observation() {
 fn simplex() {
     use plumb::semantics::subjects::{Role, Subjects};
     let root = Path::new("../../scenes/simplex");
-    let suites = select(root, &[]).unwrap();
-    let names: Vec<_> = suites[0]
+    let defaults = select(root, &[]).unwrap();
+    let names: Vec<_> = defaults[0]
         .scenes
         .iter()
         .map(|scene| scene.name.clone())
         .collect();
     assert_eq!(names.len(), 4);
+    assert!(!names.iter().any(|name| name == "simplex-compare"));
+    let mut all = names;
+    all.push("simplex-compare".into());
+    let selected = select(root, &all).unwrap();
+    assert_eq!(selected.len(), 1);
+    assert_eq!(selected[0].scenes.len(), 5);
+    let compare = selected[0]
+        .scenes
+        .iter()
+        .find(|scene| scene.name == "simplex-compare")
+        .unwrap();
+    assert!(!compare.manifest.default);
+    assert_eq!(compare.manifest.products, ["simplex"]);
     let subjects = Subjects::parse(&std::fs::read(root.join("subjects.json")).unwrap()).unwrap();
     let mut paths = std::collections::BTreeSet::new();
     for case in &subjects.cases {
-        let name = case.id.strip_prefix("simplex-").unwrap();
-        assert_eq!(case.role, Role::Normative);
-        assert_eq!(case.subjects, [name]);
-        assert_eq!(subjects.coverage(name).unwrap().len(), 1);
         for path in &case.evidence {
             assert!(root.join(path).is_file(), "missing evidence: {path}");
             paths.insert(path.clone());
         }
+        if case.id == "simplex-compare" {
+            assert_eq!(case.role, Role::Diagnostic);
+            assert_eq!(case.subjects, ["simplex"]);
+            assert_eq!(case.fixtures, ["enigma", "keel"]);
+        } else {
+            let name = case.id.strip_prefix("simplex-").unwrap();
+            assert_eq!(case.role, Role::Normative);
+            assert_eq!(case.subjects, [name]);
+            assert_eq!(subjects.coverage(name).unwrap().len(), 1);
+        }
     }
+    assert!(subjects.coverage("simplex").unwrap().is_empty());
     subjects
-        .bind(&names, &paths.into_iter().collect::<Vec<_>>())
+        .bind(&all, &paths.into_iter().collect::<Vec<_>>())
         .unwrap();
 }
 
