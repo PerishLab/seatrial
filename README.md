@@ -225,7 +225,13 @@ Each case downloads the exact scope/name/version/channel in
 `scenes/simplex/parcels.toml` from `https://simplex.perish.uk`. It verifies
 both SHA-256 digests, checks the seal against the source and follows the
 published dependencies recursively. Each case builds a thin `.sx` consumer
-in a private workspace and store. No test binary enters a production library.
+in a private workspace and store. Probe workspace `terms` are declared by the
+consumer, never copied from a producer lemma or candidate workspace. Enigma
+declares `aad`; a probe that omits it must fail with `lexical.vocabulary` against
+both the published quadruplet and a candidate-source seal of the same
+`source.tar`. Keel reuses the same isolation with `journal` and `lsn`. Reports
+keep published vs candidate origin, coordinate, seal, source, api, abi and probe
+digests. No test binary enters a production library.
 
 - `simplex-wenzi` exchanges nested ustar/gzip files with GNU tools in both
   directions and checks paths, modes, binary data and traversal refusal.

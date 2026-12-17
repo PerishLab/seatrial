@@ -61,6 +61,11 @@ def unpack(archive, target):
         bundle.extractall(target, filter="data")
 
 
+def words(name):
+    table = {"enigma": ["aad"], "keel": ["journal", "lsn"]}
+    return list(table.get(name, []))
+
+
 def workspace(space, name, terms):
     (space / "simplex.toml").write_text(
         f'schema = "simplex.workspace/v1"\nlemmas = ["{name}"]\napps = []\nterms = {json.dumps(terms)}\n'
@@ -146,10 +151,9 @@ def prepare(scene, specimen, space, home):
     app.mkdir(parents=True)
     lemma.mkdir(parents=True)
     name = specimen["name"]
-    terms = ["journal", "lsn"] if name == "keel" else []
     (space / "simplex.toml").write_text(
         'schema = "simplex.workspace/v1"\nlemmas = ["driver"]\napps = ["probe"]\n'
-        f"terms = {json.dumps(terms)}\n"
+        f"terms = {json.dumps(words(name))}\n"
     )
     (lemma / "simplex.toml").write_text(
         'schema = "simplex.lemma/v1"\n[lemma]\nscope = "seatrial"\nname = "driver"\n'
@@ -182,6 +186,27 @@ def execute(binary, space, env):
     }
 
 
+def refuse(compiler, specimen, space, env):
+    if "aad" not in words(specimen["name"]):
+        return
+    (space / "simplex.toml").write_text(
+        'schema = "simplex.workspace/v1"\nlemmas = ["driver"]\napps = ["probe"]\nterms = []\n'
+    )
+    outcome = invoke(
+        [str(compiler), "build", "apps/probe/main.sx", "-o", "blank", "--home", env["SIMPLEX_HOME"]],
+        space,
+        env,
+        120,
+    )
+    (space / "simplex.toml").write_text(
+        'schema = "simplex.workspace/v1"\nlemmas = ["driver"]\napps = ["probe"]\n'
+        f'terms = {json.dumps(words(specimen["name"]))}\n'
+    )
+    text = (outcome["stderr"] or b"") + (outcome["stdout"] or b"")
+    if outcome["timed_out"] or outcome["code"] == 0 or b"vocabulary" not in text:
+        raise ValueError("probe missing aad must fail with vocabulary")
+
+
 def consumer(compiler, specimen, config):
     with tempfile.TemporaryDirectory(dir=config["work"]) as folder:
         root = Path(folder)
@@ -189,6 +214,7 @@ def consumer(compiler, specimen, config):
         space = root / "space"
         prepare(config["scene"], specimen, space, home)
         env = sandbox(root, home, config["path"])
+        refuse(compiler, specimen, space, env)
         outcome = invoke(
             [str(compiler), "build", "apps/probe/main.sx", "-o", "probe", "--home", str(home)],
             space,
