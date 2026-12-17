@@ -15,6 +15,7 @@ fn completion() {
         passed: true,
         seconds: 0.1,
         error: None,
+        observation: Default::default(),
     });
     record.settle(&Ok(true), false);
     assert!(!record.passed);
@@ -48,6 +49,7 @@ fn duplicates() {
             passed: true,
             seconds: 0.1,
             error: None,
+            observation: Default::default(),
         });
     }
     record.settle(&Ok(true), false);
@@ -93,6 +95,7 @@ fn complete() -> Record {
             passed: true,
             seconds: 0.0,
             error: None,
+            observation: Default::default(),
         })
         .collect();
     record

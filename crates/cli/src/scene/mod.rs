@@ -3,7 +3,7 @@ mod inputs;
 mod manifest;
 mod plan;
 mod stage;
-mod task;
+pub(crate) mod task;
 
 use crate::pin::Pins;
 use seatrial_lib::binary::Stop;
@@ -195,11 +195,12 @@ async fn judge(
     case: (usize, Images),
 ) -> crate::record::Case {
     let scene = &suite.scenes[case.0];
+    let mut observation = task::Observation::default();
     let start = Instant::now();
     let result = async {
         let mut spec = stage::case(group, scene, lane).await?;
         case.1.apply(&mut spec.env);
-        task::execute(&spec, lane.stop.clone()).await
+        task::observe(spec, lane.stop.clone(), &mut observation).await
     }
     .await;
     let status = match &result {
@@ -215,7 +216,11 @@ async fn judge(
         name: scene.name.clone(),
         passed: result.is_ok(),
         seconds: start.elapsed().as_secs_f64(),
-        error: result.err(),
+        error: result.err().map(|_| match observation.exit {
+            Some(code) if code != 0 => format!("scene command exit status: {code}"),
+            _ => "scene execution failed".into(),
+        }),
+        observation,
     }
 }
 

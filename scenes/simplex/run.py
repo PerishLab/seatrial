@@ -46,8 +46,31 @@ def workspace(space, terms):
     )
 
 
+class Evidence:
+    def __init__(self, path):
+        self.path = path
+        self.data = dict(stage="tool", inputs=[])
+        self.save()
+
+    def save(self, **changes):
+        self.data.update(changes)
+        if self.path:
+            with open(self.path, "a") as stream:
+                stream.write(json.dumps(self.data) + "\n")
+
+    def verified(self, meta):
+        self.data["inputs"].append(dict(
+            coordinate=meta["coordinate"],
+            seal=meta["seal_sha256"],
+            source=meta["source_sha256"],
+            candidate=meta["origin"] == "candidate-source",
+        ))
+        self.save()
+
+
 class Store:
-    def __init__(self, scene, work):
+    def __init__(self, scene, work, evidence):
+        self.evidence = evidence
         self.pins = tomllib.loads((scene / "parcels.toml").read_text())
         self.home = (work / "simplex-home").resolve()
         self.parcels = {}
@@ -86,6 +109,7 @@ class Store:
             abi=seal["abi"],
             source=seal["source"],
         )
+        self.evidence.verified(self.parcels[key])
         for child in manifest.get("dependencies", {}).values():
             self.stage(child)
 
@@ -184,16 +208,19 @@ class Store:
         self.name = name
         request = coordinate(name, self.pins[name])
         self.stage(request)
+        self.evidence.save(stage="build")
         key = f"perish/{name}/{self.pins[name]['version']}/stable"
         published = Path("published").resolve()
         self.lay(scene, request, published)
         probe = self.compile(tool, self.home, published)
+        self.evidence.save(probe_sha256=probe)
         self.refuse(tool, self.home, published)
         self.record("published", self.parcels[key], probe)
         shutil.copy(published / "probe", Path("probe").resolve())
         if name != "enigma":
             return
         home, meta = self.forge(tool, request)
+        self.evidence.verified(meta)
         candidate = Path("candidate").resolve()
         self.lay(scene, request, candidate)
         probe = self.compile(tool, home, candidate)
@@ -209,7 +236,18 @@ def run():
     parser.add_argument("compiler", type=Path)
     parser.add_argument("image")
     parser.add_argument("case")
+    parser.add_argument("evidence", nargs="?")
     args = parser.parse_args()
+    evidence = Evidence(args.evidence)
+    try:
+        execute(args, evidence)
+    except subprocess.CalledProcessError as error:
+        evidence.save(child_exit=error.returncode)
+        raise
+    evidence.save(stage="complete")
+
+
+def execute(args, evidence):
     case = args.case
     started = time.monotonic()
     name = case.removeprefix("simplex-")
@@ -217,22 +255,27 @@ def run():
     work = (args.work / case).resolve()
     work.mkdir()
     os.chdir(work)
-    store = Store(scene, work)
+    store = Store(scene, work, evidence)
+    compiler = digest(args.compiler)
+    evidence.save(tool_sha256=compiler)
     identity = subprocess.check_output([args.compiler, "--version"], text=True).strip()
+    evidence.save(stage="fetch")
     store.build(args.compiler, scene, name)
     report = dict(
         case=case,
         lane=args.lane,
-        compiler=dict(version=identity, sha256=digest(args.compiler)),
+        compiler=dict(version=identity, sha256=compiler),
         parcels=store.parcels,
         builds=store.builds,
         probe_sha256=digest(Path("probe")),
         qualification_scope="--scenes local development observation only. Formal Depot qualification tracked in #168",
     )
+    evidence.save(stage="run")
     trial = importlib.import_module(f"{name}.trial")
     report.update(trial.run(args.lane, args.image, scene / name))
     report.update(passed=True, elapsed_ms=round((time.monotonic() - started) * 1000))
     print(json.dumps(report, sort_keys=True))
 
 
-run()
+if __name__ == "__main__":
+    run()

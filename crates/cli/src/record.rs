@@ -43,6 +43,8 @@ impl Group {
 
 #[derive(Serialize)]
 pub struct Case {
+    #[serde(flatten)]
+    pub observation: crate::scene::task::Observation,
     pub name: String,
     pub passed: bool,
     pub seconds: f64,
@@ -132,7 +134,14 @@ impl Record {
 
     pub fn settle(&mut self, result: &Result<bool, String>, cancelled: bool) {
         self.seconds = self.started.elapsed().as_secs_f64();
-        self.error = result.as_ref().err().cloned();
+        self.error = result.as_ref().err().map(|_| {
+            self.stages
+                .iter()
+                .filter(|stage| !stage.passed)
+                .map(|stage| format!("{} failed", stage.name))
+                .reduce(|a, b| format!("{a}, {b}"))
+                .unwrap_or_else(|| "run failed".into())
+        });
         let complete = self.coverage() && self.cleanup == Some(true);
         self.passed = matches!((cancelled, result, complete), (false, Ok(true), true));
         self.state = if cancelled {
