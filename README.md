@@ -194,6 +194,13 @@ cleanup or cancellation cannot report success. Reports are observations, not
 signed attestations; consume the command's exit status as well. Existing files
 are never overwritten. A report write failure is an operational failure.
 
+Cases include the command's numeric `exit` when available (otherwise null).
+A scene can append bounded JSON lines to `SEATRIAL_EVIDENCE` (64 KiB total).
+The last valid checkpoint appears as optional case `evidence`. A malformed
+stream or a checkpoint short of `complete` fails the case even on exit zero.
+Scenes that write nothing keep the existing command verdict. Report errors
+summarize failed stages or status codes. Detailed diagnostics stay on the console.
+
 Reports additionally carry a flat `stages` list: `configuration`, `scene`,
 `selection`, `lane`, `artifacts`, `preparation`, `execution` and `cleanup`.
 Each entry records its start offset from the run, elapsed seconds and `ok`.
@@ -232,6 +239,17 @@ both the published quadruplet and a candidate-source seal of the same
 `source.tar`. Keel reuses the same isolation with `journal` and `lsn`. Reports
 keep published vs candidate origin, coordinate, seal, source, api, abi and probe
 digests. No test binary enters a production library.
+
+For these four cases, `evidence.stage` tracks `tool`, `fetch`, `build`, `run`
+and `complete`. `tool_sha256` identifies the compiler executable alongside
+the product version in `products`. Each `inputs` entry contains the resolved
+`coordinate`, SHA-256 digests `seal` and `source`, and a `candidate` flag
+for a locally generated seal over published source. Published inputs appear
+only after both digests, seal and manifest match, including during recursive
+resolution. Unresolved or unverified inputs are absent. `probe_sha256`
+identifies the published probe and `child_exit` records an escaping subprocess
+failure. Null means unavailable. Check the case verdict, overall `ok` and
+`cleanup` even when a checkpoint says `complete`.
 
 - `simplex-wenzi` exchanges nested ustar/gzip files with GNU tools in both
   directions and checks paths, modes, binary data and traversal refusal.

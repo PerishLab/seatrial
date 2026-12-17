@@ -134,6 +134,7 @@ fn report() {
         passed: true,
         seconds: 0.0,
         error: None,
+        observation: Default::default(),
     });
     report.cleanup = Some(true);
     report.settle(&Ok(true), false);
