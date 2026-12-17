@@ -49,12 +49,14 @@ def parcel(name, pin, root, env):
         "source": folder / "source.tar",
         "terms": list(lemma.get("terms", [])),
         "info": {
+            "origin": f"https://simplex.perish.uk/{key}",
             "coordinate": key,
             "seal_sha256": pin["seal"],
             "seal_bytes": (folder / "seal.toml").stat().st_size,
             "source_sha256": pin["source"],
             "api": seal["api"],
             "abi": seal["abi"],
+            "source": seal["source"],
         },
     }
 
