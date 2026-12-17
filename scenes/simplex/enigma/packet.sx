@@ -43,7 +43,7 @@ pub fn test(kind: u8) -> bool {
     let nonce: [u8; 12] = [0; 12]
     const width: usize = pick(kind == 2, 16, 32)
     early !files.exact("key", &var raw[..width]) || !files.exact("nonce", &var nonce) => false
-    const extra: [u8; 4] = [0, 42, 125, 255]
+    const aad: [u8; 4] = [0, 42, 125, 255]
     const plain: [u8; 25] = [115, 101, 97, 116, 114, 105, 97, 108, 32, 112, 117, 98, 108, 105, 115, 104, 101, 100, 32, 99, 114, 121, 112, 116, 111]
-    cipher(kind, packet.Input { key: &raw[..width], nonce: &nonce, aad: &extra }, &plain)
+    cipher(kind, packet.Input { key: &raw[..width], nonce: &nonce, aad: &aad }, &plain)
 }
