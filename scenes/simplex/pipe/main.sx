@@ -1,0 +1,117 @@
+import process
+
+fn classify(fault: Fault) -> i64 {
+    switch fault {
+        Fault.end => 40
+        Fault.full => 41
+        Fault.fault => 42
+        Fault.busy => 43
+        Fault.denied => 44
+        Fault.expired => 45
+        Fault.alien => 46
+        Fault.unknown => 47
+    }
+}
+
+fn exchange(child: process.Child, broken: bool) -> i64 {
+    let byte: [u8; 1] = [0]
+    early broken && !receive(child, &var byte) => 51
+    const result = switch process.write(child.input, &[65]) {
+        Result.ok(size) => pick(size == 1, 0, 52)
+        Result.err(fault) => classify(fault)
+    }
+    const sent = switch process.close(child.input) {
+        Result.ok(value) => true
+        Result.err(fault) => false
+    }
+    early !sent => 53
+    early !broken && !receive(child, &var byte) => 54
+    const done = switch process.close(child.output) {
+        Result.ok(value) => true
+        Result.err(fault) => false
+    }
+    early !done => 55
+    switch process.wait(child) {
+        Result.err(fault) => 56
+        Result.ok(status) => {
+            const record: [u8; 3] = [byte[0], status.code.as<u8>(), status.signal.as<u8>()]
+            switch process.write(1, &record) {
+                Result.err(fault) => 57
+                Result.ok(size) => pick(size == 3, result, 58)
+            }
+        }
+    }
+}
+
+fn receive(child: process.Child, byte: &var [u8]) -> bool {
+    switch process.read(child.output, byte) {
+        Result.err(fault) => false
+        Result.ok(size) => size == 1
+    }
+}
+
+fn spawn(script: Text, broken: bool) -> i64 {
+    const spec = process.Spec { scope: process.Scope.single, input: process.Stream.pipe, output: process.Stream.pipe, error: process.Stream.inherit }
+    let command: [u8; 64] = [0; 64]
+    const shell = "/bin/sh".write(&var command, 0)
+    const flag = "-c".write(&var command, shell + 1)
+    const end = script.write(&var command, flag + 1)
+    switch process.spawn(spec, &command[..end + 1], &command[..0], &command[..0]) {
+        Result.err(fault) => 50
+        Result.ok(child) => exchange(child, broken)
+    }
+}
+
+fn checkpoint(marker: u8) -> bool {
+    switch process.write(2, &[marker]) {
+        Result.err(fault) => false
+        Result.ok(size) => {
+            early size != 1 => false
+            let byte: [u8; 1] = [0]
+            switch process.read(0, &var byte) {
+                Result.err(fault) => false
+                Result.ok(count) => count == 1 && byte[0] == marker
+            }
+        }
+    }
+}
+
+fn write() -> i64 {
+    const byte: u8 = 65
+    let data = List.filled(131072, byte)
+    switch process.write(1, &data[..131072]) {
+        Result.err(fault) => classify(fault) + 50
+        Result.ok(size) => {
+            early size != 4096 => 61
+            early !checkpoint(83) => 63
+            next()
+        }
+    }
+}
+
+fn next() -> i64 {
+    const result = switch process.write(1, &[66]) {
+        Result.ok(size) => 60
+        Result.err(fault) => classify(fault)
+    }
+    early !checkpoint(69) => 64
+    result
+}
+
+pub fn main() -> i64 {
+    let word: [u8; 16] = [0; 16]
+    const size = switch process.argument(1, &var word) {
+        Result.ok(found) => switch found {
+            Option.some(length) => length
+            Option.none => 0
+        }
+        Result.err(fault) => 0
+    }
+    const name = &word[..size]
+    early name == "echo" => spawn("exec /bin/cat", false)
+    early name == "early" => spawn("exec 0<&-; printf R; exit 23", true)
+    early !checkpoint(66) => 62
+    early name == "short" => write()
+    early name == "closed" => next()
+    2
+}

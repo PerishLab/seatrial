@@ -1,0 +1,5 @@
+products = ["simplex"]
+default = false
+bug = "PerishLab/simplex#701"
+timeout = 300
+command = ["sh", "-eu", "pipe/run.sh"]

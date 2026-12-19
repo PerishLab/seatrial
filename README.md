@@ -228,7 +228,7 @@ cargo run --release -- run --scenes scenes/simplex --report simplex.json >simple
 
 The Linux host needs Docker, Python 3.11+ with cryptography, curl, OpenSSL 3,
 GNU tar and gzip. The runner resolves Simplex through its stable channel.
-Each case downloads the exact scope/name/version/channel in
+Each default case downloads the exact scope/name/version/channel in
 `scenes/simplex/parcels.toml` from `https://simplex.perish.uk`. It verifies
 both SHA-256 digests, checks the seal against the source and follows the
 published dependencies recursively. Each case builds a thin `.sx` consumer
@@ -301,11 +301,18 @@ failure. Null means unavailable. Check the case verdict, overall `ok` and
   This diagnostic stays outside default selection and release qualification.
   Keep its stdout JSON with the run report to distinguish acquisition,
   compilation, cache behavior, execution and byte differences.
+- Select `--scenes scenes/simplex --case simplex-pipe` on Linux x86_64 to
+  diagnose [Simplex #701](https://github.com/PerishLab/simplex/issues/701).
+  A standalone `.sx` consumer checks how `process.write` handles a child
+  closing its input early, including short writes, and verifies that the
+  parent survives and reaps the child. This diagnostic uses the resolved
+  compiler without external library fixtures. It stays outside default
+  selection and release qualification.
 
 Keep the log with the run/v1 report. The report records lane, products,
-case verdicts and cleanup. Each case emits a JSON line to stdout with the
-lane, compiler, parcel digests, API, ABI and probe identity. Wangluo includes
-timed observations for PerishLab/osistack retirement.
+case verdicts and cleanup. Each default case emits a JSON line to stdout
+with the lane, compiler, parcel digests, API, ABI and probe identity.
+Wangluo includes timed observations for PerishLab/osistack retirement.
 Local `--scenes` runs provide development evidence. Formal Depot qualification
 is tracked in [#168](https://github.com/PerishLab/seatrial/issues/168).
 The former Postgres/SQLite service suite was retired in

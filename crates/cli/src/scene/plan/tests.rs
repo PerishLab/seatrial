@@ -222,19 +222,24 @@ fn simplex() {
         .map(|scene| scene.name.clone())
         .collect();
     assert_eq!(names.len(), 4);
-    let diagnostics = [
-        ("simplex-compare", ["enigma", "keel"]),
-        ("simplex-rebuild", ["wangluo", "wenzi"]),
+    let diagnostics: [(&str, &[&str], Option<&str>); 3] = [
+        ("simplex-compare", &["enigma", "keel"], None),
+        (
+            "simplex-rebuild",
+            &["wangluo", "wenzi"],
+            Some("PerishLab/simplex#695"),
+        ),
+        ("simplex-pipe", &[], Some("PerishLab/simplex#701")),
     ];
     let mut all = names;
-    for (id, _) in diagnostics {
+    for (id, ..) in diagnostics {
         assert!(!all.iter().any(|name| name == id));
         all.push(id.into());
     }
     let selected = select(root, &all).unwrap();
     assert_eq!(selected.len(), 1);
     assert_eq!(selected[0].scenes.len(), all.len());
-    for (id, _) in diagnostics {
+    for (id, _, bug) in diagnostics {
         let scene = selected[0]
             .scenes
             .iter()
@@ -242,9 +247,10 @@ fn simplex() {
             .unwrap();
         assert!(!scene.manifest.default);
         assert_eq!(scene.manifest.products, ["simplex"]);
-        if id == "simplex-rebuild" {
-            assert_eq!(scene.manifest.bug.as_deref(), Some("PerishLab/simplex#695"));
-        }
+        assert_eq!(scene.manifest.bug.as_deref(), bug);
+        let dir = id.strip_prefix("simplex-").unwrap();
+        let path = format!("{dir}/run.sh");
+        assert_eq!(scene.manifest.command, ["sh", "-eu", path.as_str()]);
     }
     let subjects = Subjects::parse(&std::fs::read(root.join("subjects.json")).unwrap()).unwrap();
     let mut paths = std::collections::BTreeSet::new();
@@ -253,7 +259,7 @@ fn simplex() {
             assert!(root.join(path).is_file(), "missing evidence: {path}");
             paths.insert(path.clone());
         }
-        if let Some((_, fixtures)) = diagnostics.iter().find(|(id, _)| case.id == *id) {
+        if let Some((_, fixtures, _)) = diagnostics.iter().find(|(id, ..)| case.id == *id) {
             assert_eq!(case.role, Role::Diagnostic);
             assert_eq!(case.subjects, ["simplex"]);
             assert_eq!(case.fixtures, *fixtures);
