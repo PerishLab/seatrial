@@ -36,3 +36,8 @@ group = "simplex"
 id = "simplex-rebuild"
 manifest = "rebuild/case.toml"
 group = "simplex"
+
+[[cases]]
+id = "simplex-pipe"
+manifest = "pipe/case.toml"
+group = "simplex"

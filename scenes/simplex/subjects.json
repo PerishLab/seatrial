@@ -193,6 +193,31 @@
         "rebuild/run.sh",
         "run.py"
       ]
+    },
+    {
+      "id": "simplex-pipe",
+      "role": "diagnostic",
+      "subjects": [
+        "simplex"
+      ],
+      "fixtures": [],
+      "preparation": [
+        "simplex"
+      ],
+      "conditions": [
+        {
+          "platform": "linux-x86_64",
+          "backend": "pipe"
+        }
+      ],
+      "evidence": [
+        "bundle.toml",
+        "pipe/case.toml",
+        "pipe/main.py",
+        "pipe/main.sx",
+        "pipe/run.sh",
+        "run.py"
+      ]
     }
   ]
 }
