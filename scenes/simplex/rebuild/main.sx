@@ -1,0 +1,23 @@
+import process
+import wangluo.wire.code
+import wenzi.hex
+
+pub fn main() -> i64 {
+    let input: [u8; 2] = [0; 2]
+    const count = switch process.argument(1, &var input) {
+        Result.ok(found) => switch found {
+            Option.some(size) => size
+            Option.none => 0
+        }
+        Result.err(fault) => 0
+    }
+    early count != 2 => 2
+    let output: [u8; 4] = [0; 4]
+    const size = switch hex.encode(&input, &var output) {
+        Option.some(length) => length
+        Option.none => 0
+    }
+    const spans: [code.Span; 0] = []
+    const table = code.Table { data: &output[..size], spans: &spans }
+    pick(table.data == "6f6b", 0, 1)
+}

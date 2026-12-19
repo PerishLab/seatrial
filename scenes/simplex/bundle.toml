@@ -31,3 +31,8 @@ group = "simplex"
 id = "simplex-compare"
 manifest = "compare/case.toml"
 group = "simplex"
+
+[[cases]]
+id = "simplex-rebuild"
+manifest = "rebuild/case.toml"
+group = "simplex"

@@ -222,19 +222,30 @@ fn simplex() {
         .map(|scene| scene.name.clone())
         .collect();
     assert_eq!(names.len(), 4);
-    assert!(!names.iter().any(|name| name == "simplex-compare"));
+    let diagnostics = [
+        ("simplex-compare", ["enigma", "keel"]),
+        ("simplex-rebuild", ["wangluo", "wenzi"]),
+    ];
     let mut all = names;
-    all.push("simplex-compare".into());
+    for (id, _) in diagnostics {
+        assert!(!all.iter().any(|name| name == id));
+        all.push(id.into());
+    }
     let selected = select(root, &all).unwrap();
     assert_eq!(selected.len(), 1);
-    assert_eq!(selected[0].scenes.len(), 5);
-    let compare = selected[0]
-        .scenes
-        .iter()
-        .find(|scene| scene.name == "simplex-compare")
-        .unwrap();
-    assert!(!compare.manifest.default);
-    assert_eq!(compare.manifest.products, ["simplex"]);
+    assert_eq!(selected[0].scenes.len(), all.len());
+    for (id, _) in diagnostics {
+        let scene = selected[0]
+            .scenes
+            .iter()
+            .find(|scene| scene.name == id)
+            .unwrap();
+        assert!(!scene.manifest.default);
+        assert_eq!(scene.manifest.products, ["simplex"]);
+        if id == "simplex-rebuild" {
+            assert_eq!(scene.manifest.bug.as_deref(), Some("PerishLab/simplex#695"));
+        }
+    }
     let subjects = Subjects::parse(&std::fs::read(root.join("subjects.json")).unwrap()).unwrap();
     let mut paths = std::collections::BTreeSet::new();
     for case in &subjects.cases {
@@ -242,10 +253,10 @@ fn simplex() {
             assert!(root.join(path).is_file(), "missing evidence: {path}");
             paths.insert(path.clone());
         }
-        if case.id == "simplex-compare" {
+        if let Some((_, fixtures)) = diagnostics.iter().find(|(id, _)| case.id == *id) {
             assert_eq!(case.role, Role::Diagnostic);
             assert_eq!(case.subjects, ["simplex"]);
-            assert_eq!(case.fixtures, ["enigma", "keel"]);
+            assert_eq!(case.fixtures, *fixtures);
         } else {
             let name = case.id.strip_prefix("simplex-").unwrap();
             assert_eq!(case.role, Role::Normative);

@@ -163,6 +163,36 @@
         "compare/trial.py",
         "parcels.toml"
       ]
+    },
+    {
+      "id": "simplex-rebuild",
+      "role": "diagnostic",
+      "subjects": [
+        "simplex"
+      ],
+      "fixtures": [
+        "wangluo",
+        "wenzi"
+      ],
+      "preparation": [
+        "simplex"
+      ],
+      "conditions": [
+        {
+          "platform": "linux-x86_64",
+          "backend": "rebuild"
+        }
+      ],
+      "evidence": [
+        "bundle.toml",
+        "parcels.toml",
+        "rebuild/bounds.py",
+        "rebuild/case.toml",
+        "rebuild/main.py",
+        "rebuild/main.sx",
+        "rebuild/run.sh",
+        "run.py"
+      ]
     }
   ]
 }

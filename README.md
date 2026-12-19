@@ -288,6 +288,19 @@ failure. Null means unavailable. Check the case verdict, overall `ok` and
   before promotion and does not replace Keel's full 146 unit specs, the four
   default `scenes/simplex` normative cases, cross-platform execution, or
   formal Depot qualification.
+- Select `--case simplex-rebuild` on Linux x86_64 to diagnose reproducibility
+  and cache reuse with the resolved compiler and the pinned Wenzi and Wangluo
+  parcels. It builds a consumer in two workspaces with two library roots,
+  compares executable bytes, runs both exit paths, and checks cold and warm
+  compiler events. Separate probes check seal size, tail changes and source
+  paths, including a local import sharing a name with a real cached module.
+  Simplex v0.9.5 embeds the library root in diagnostics
+  ([#695](https://github.com/PerishLab/simplex/issues/695)) and recompiles
+  valid large seals on warm builds
+  ([#694](https://github.com/PerishLab/simplex/issues/694)).
+  This diagnostic stays outside default selection and release qualification.
+  Keep its stdout JSON with the run report to distinguish acquisition,
+  compilation, cache behavior, execution and byte differences.
 
 Keep the log with the run/v1 report. The report records lane, products,
 case verdicts and cleanup. Each case emits a JSON line to stdout with the
